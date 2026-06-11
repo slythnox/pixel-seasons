@@ -622,7 +622,7 @@ Clusters configured with `respawn: true` and `restartMode: 'gracefulSwitch'` aut
  
 <br/>
  
-Built with ❤️ by **Napster Console Operations**
+Built by slythnox 
  
 <br/>
  
