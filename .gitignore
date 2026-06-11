@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+jspm_packages/
+
+# Environment Configurations (Secrets)
+.env
+.env.production
+.env.development
+.env.local
+
+# Local Databases and WAL Files
+store/data/*.db
+store/data/*.db-wal
+store/data/*.db-shm
+store/data/slash-hash.json
+*.sqlite
+src/store/data/*.db
+src/store/data/*.db-wal
+src/store/data/*.db-shm
+
+# Application Logs
+logs/
+*.log
+
+# Diagnostic & OS System Files
+.DS_Store
+Thumbs.db
+
+# Backup Archives & Zips
+*.zip
+*.tar.gz
+*.rar
