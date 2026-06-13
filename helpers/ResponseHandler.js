@@ -21,7 +21,7 @@ import { brand, config } from '#config/config';
 
 function buildSupportButton() {
 	return new ButtonBuilder()
-		.setLabel('[SUPPORT_DESK]')
+		.setLabel('Get Support')
 		.setURL(brand.supportServer)
 		.setStyle(ButtonStyle.Link);
 }
@@ -67,12 +67,12 @@ async function sendReply(target, payload) {
  * Ephemeral error reply.
  */
 export async function sendError(target, message, detail = null) {
-	const header = `[✘ SECURE_FAIL] ${message.toUpperCase()}`;
+	const header = `[✘] Error: ${message}`;
 	let body = '';
 	if (detail) {
-		body = `\`\`\`\nDIAGNOSTICS:\n- ${detail}\n\`\`\``;
+		body = `\`\`\`\nDetails:\n- ${detail}\n\`\`\``;
 	} else {
-		body = `\`\`\`\nDIAGNOSTICS:\n- ACCESS_DENIED_OR_INVALID_INPUT\n\`\`\``;
+		body = `\`\`\`\nDetails:\n- Access denied or invalid input\n\`\`\``;
 	}
 
 	const container = buildInfoContainer(header, body, buildSupportButton());
@@ -89,18 +89,18 @@ export async function sendError(target, message, detail = null) {
  */
 export async function sendPremiumError(target, tierType) {
 	const tierLabel = tierType === 'guild'
-		? `${brand.premiumTier.toUpperCase()} (SERVER)`
-		: brand.premiumTier.toUpperCase();
+		? `${brand.premiumTier} (Server)`
+		: brand.premiumTier;
 
-	const header = `[💎 TIER_RESTRICTION] ${tierLabel} REQUIRED`;
+	const header = `[💎] ${tierLabel} Required`;
 	const body = 
 		`\`\`\`\n` +
-		`LIMITATIONS CLEARED UPON UPGRADE:\n` +
-		`- Playback buffer max songs: ${config.queue?.maxSongs?.premium ?? 200} (free limit: 50)\n` +
-		`- stay247 operational mode activated\n` +
-		`- Advanced frequency audio filters enabled\n` +
-		`- Throttle intervals reduced by 50%\n` +
-		`\`\`\`\n-# Upgrade to **${brand.premiumTier}** to unlock. invite support console for queries.`;
+		`Premium Features:\n` +
+		`- Maximum queue size: ${config.queue?.maxSongs?.premium ?? 200} songs (free: 50)\n` +
+		`- 24/7 playback mode enabled\n` +
+		`- Access to all audio filters\n` +
+		`- Cooldowns reduced by 50%\n` +
+		`\`\`\`\n-# Upgrade to **${brand.premiumTier}** to unlock. Join our support server for queries.`;
 
 	const container = buildInfoContainer(header, body, buildSupportButton());
 
@@ -115,16 +115,16 @@ export async function sendPremiumError(target, tierType) {
  * Cooldown active error.
  */
 export async function sendCooldownError(target, secondsRemaining, hasPremium) {
-	const header = `[▲ THROTTLED] SYSTEM COOLING ACTIVE`;
+	const header = `[⏳] Cooldown Active`;
 	const upsell = hasPremium
 		? ''
 		: `\n-# **${brand.premiumTier}** members receive 50% cooldown relief.`;
 
 	const body = 
 		`\`\`\`\n` +
-		`RATE_LIMIT_HIT:\n` +
-		`- Cooling sequence remaining: ${secondsRemaining}s\n` +
-		`- Status: Temporary lock\n` +
+		`Slow down:\n` +
+		`- Time remaining: ${secondsRemaining}s\n` +
+		`- Status: Cooldown active\n` +
 		`\`\`\`${upsell}`;
 
 	const container = buildInfoContainer(header, body);
@@ -140,13 +140,13 @@ export async function sendCooldownError(target, secondsRemaining, hasPremium) {
  * Blacklist suspension notification.
  */
 export async function sendBlacklistNotification(target) {
-	const header = `[✘ ACCESS_SUSPENDED] SECURITY VOID`;
+	const header = `[✘] Access Suspended`;
 	const body = 
 		`\`\`\`\n` +
-		`SECURITY_STATUS:\n` +
+		`Suspension Details:\n` +
 		`- Violation: Excessive cooldown bypass attempts\n` +
-		`- Action: Node access revoked\n` +
-		`\`\`\`\n-# Contact ${brand.name} operations command center if this is a diagnostic error.`;
+		`- Action: Access suspended\n` +
+		`\`\`\`\n-# Contact the support team if you believe this is a mistake.`;
 
 	const container = buildInfoContainer(header, body, buildSupportButton());
 

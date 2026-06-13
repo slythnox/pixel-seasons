@@ -132,11 +132,7 @@ export const config = {
   },
 
   // Default image assets for embeds
-  assets: {
-    defaultTrackArtwork: getEnvUrl('DEFAULT_TRACK_ARTWORK', 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=512&q=80'),
-    defaultThumbnail:    getEnvUrl('DEFAULT_THUMBNAIL', 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=512&q=80'),
-    helpThumbnail:       getEnvUrl('HELP_THUMBNAIL', 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=512&q=80'),
-  },
+  assets: {},
 
   // Spotify API credentials
   spotify: {

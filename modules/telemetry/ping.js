@@ -3,15 +3,10 @@ import {
 	ActionRowBuilder,
 	ButtonBuilder,
 	ButtonStyle,
-	ContainerBuilder,
 	MessageFlags,
-	SectionBuilder,
-	SeparatorBuilder,
-	SeparatorSpacingSize,
-	TextDisplayBuilder,
-	ThumbnailBuilder,
 } from "discord.js";
 import { config } from "#config/config";
+import { buildCard, buildErrorCard, buildLoadingCard } from "#helpers/ConsoleUI";
 // FIX (Fix 13): Add module-level logger import for reliable error logging.
 import { logger } from "#helpers/ConsoleLogger";
 
@@ -88,74 +83,31 @@ class PingCommand extends Command {
 	}
 
 	_createLoadingContainer() {
-		const container = new ContainerBuilder();
-
-		container.addTextDisplayComponents(
-			new TextDisplayBuilder().setContent(
-				`ℹ️ **Checking Latency**`,
-			),
-		);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
-		);
-
-		const content = `Calculating ping...`;
-
-		const section = new SectionBuilder()
-			.addTextDisplayComponents(new TextDisplayBuilder().setContent(content))
-			.setThumbnailAccessory(
-				new ThumbnailBuilder().setURL(
-					config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
-				),
-			);
-
-		container.addSectionComponents(section);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
-		);
-
-		return container;
+		return buildLoadingCard("Calculating latency...");
 	}
 
 	_createPingContainer(client, messageLatency) {
-		const container = new ContainerBuilder();
-
-		container.addTextDisplayComponents(
-			new TextDisplayBuilder().setContent(`✅ **Pong!**`),
-		);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
-		);
-
 		const wsLatency = client.ws.ping;
 		const uptime = this._formatUptime(client.uptime);
 
-		const content =
-			`**Latency Information:**\n` +
-			`├─ **WebSocket Ping:** ${wsLatency}ms\n` +
-			`├─ **Message Latency:** ${messageLatency}ms\n` +
-			`└─ **Total Response:** ${wsLatency + messageLatency}ms\n\n` +
-			`**Bot Statistics:**\n` +
-			`├─ **Uptime:** ${uptime}\n` +
-			`├─ **Guilds:** ${client.guilds.cache.size}\n` +
-			`└─ **Users:** ${client.users.cache.size}`;
+		const content = `\`\`\`\n` +
+			`Discord API : ${wsLatency}ms\n` +
+			`Message Latency : ${messageLatency}ms\n` +
+			`Total Ping      : ${wsLatency + messageLatency}ms\n` +
+			`--------------------------------------------------\n` +
+			`Statistics:\n` +
+			`├─ Uptime : ${uptime}\n` +
+			`├─ Guilds : ${client.guilds.cache.size}\n` +
+			`└─ Users  : ${client.users.cache.size}\n` +
+			`--------------------------------------------------\n` +
+			`\`\`\``;
 
-		const section = new SectionBuilder()
-			.addTextDisplayComponents(new TextDisplayBuilder().setContent(content))
-			.setThumbnailAccessory(
-				new ThumbnailBuilder().setURL(
-					config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
-				),
-			);
-
-		container.addSectionComponents(section);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
-		);
+		const container = buildCard({
+			header: `[⚡] Connection Latency`,
+			body: content,
+			thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
+			accent: true,
+		});
 
 		const buttonRow = new ActionRowBuilder().addComponents(
 			new ButtonBuilder()
@@ -166,36 +118,11 @@ class PingCommand extends Command {
 		);
 
 		container.addActionRowComponents(buttonRow);
-
 		return container;
 	}
 
 	_createErrorContainer(message) {
-		const container = new ContainerBuilder();
-
-		container.addTextDisplayComponents(
-			new TextDisplayBuilder().setContent(`❌ **Error**`),
-		);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
-		);
-
-		const section = new SectionBuilder()
-			.addTextDisplayComponents(new TextDisplayBuilder().setContent(message))
-			.setThumbnailAccessory(
-				new ThumbnailBuilder().setURL(
-					config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
-				),
-			);
-
-		container.addSectionComponents(section);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
-		);
-
-		return container;
+		return buildErrorCard(message);
 	}
 
 	_formatUptime(ms) {
@@ -266,45 +193,27 @@ class PingCommand extends Command {
 	}
 
 	_createDisabledContainer(client) {
-		const container = new ContainerBuilder();
-
-		container.addTextDisplayComponents(
-			new TextDisplayBuilder().setContent(`✅ **Pong!**`),
-		);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
-		);
-
 		const wsLatency = client.ws.ping;
 		const uptime = this._formatUptime(client.uptime);
 
-		const content =
-			`**Latency Information:**\n` +
-			`├─ **WebSocket Ping:** ${wsLatency}ms\n` +
-			`├─ **Message Latency:** Expired\n` +
-			`└─ **Total Response:** ${wsLatency}ms\n\n` +
-			`**Bot Statistics:**\n` +
-			`├─ **Uptime:** ${uptime}\n` +
-			`├─ **Guilds:** ${client.guilds.cache.size}\n` +
-			`└─ **Users:** ${client.users.cache.size}\n\n` +
-			`*This command has expired. Run the command again to refresh.*`;
+		const content = `\`\`\`\n` +
+			`Discord API : ${wsLatency}ms\n` +
+			`Message Latency : Expired\n` +
+			`Total Ping      : ${wsLatency}ms\n` +
+			`--------------------------------------------------\n` +
+			`Statistics:\n` +
+			`├─ Uptime : ${uptime}\n` +
+			`├─ Guilds : ${client.guilds.cache.size}\n` +
+			`└─ Users  : ${client.users.cache.size}\n` +
+			`--------------------------------------------------\n` +
+			`*This command has expired. Run the command again.*\n` +
+			`\`\`\``;
 
-		const section = new SectionBuilder()
-			.addTextDisplayComponents(new TextDisplayBuilder().setContent(content))
-			.setThumbnailAccessory(
-				new ThumbnailBuilder().setURL(
-					config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
-				),
-			);
-
-		container.addSectionComponents(section);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
-		);
-
-		return container;
+		return buildCard({
+			header: `[⚡] Connection Latency (Expired)`,
+			body: content,
+			thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
+		});
 	}
 }
 

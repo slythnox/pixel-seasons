@@ -1,15 +1,8 @@
 import { Command } from "#engine/BaseCommand";
-import {
-	ContainerBuilder,
-	MessageFlags,
-	SectionBuilder,
-	SeparatorBuilder,
-	SeparatorSpacingSize,
-	TextDisplayBuilder,
-	ThumbnailBuilder,
-} from "discord.js";
+import { MessageFlags } from "discord.js";
 import { config } from "#config/config";
 import { logger } from "#helpers/ConsoleLogger";
+import { buildCard, buildErrorCard } from "#helpers/ConsoleUI";
 
 class PrivacyPolicyCommand extends Command {
 	constructor() {
@@ -28,8 +21,6 @@ class PrivacyPolicyCommand extends Command {
 			},
 		});
 	}
-
-
 
 	async execute({ interaction }) {
 		try {
@@ -52,85 +43,36 @@ class PrivacyPolicyCommand extends Command {
 	}
 
 	_createPrivacyContainer() {
-		const container = new ContainerBuilder();
+		const content = `\`\`\`\n` +
+			`Status      : Compliant\n` +
+			`Last Updated: August 2025\n` +
+			`--------------------------------------------------\n` +
+			`Data Collected:\n` +
+			`├─ Discord User ID (Identity & Points sync)\n` +
+			`├─ Guild ID (Server settings preservation)\n` +
+			`├─ Playback history (Music recommendations)\n` +
+			`└─ Premium status details\n\n` +
+			`Data Utilization:\n` +
+			`├─ Audio playback & queue management\n` +
+			`├─ Spam prevention & rate limiting\n` +
+			`└─ Database storage & sync\n\n` +
+			`Your Rights:\n` +
+			`├─ Request data deletion via support server\n` +
+			`├─ View stored statistics using commands\n` +
+			`└─ Opt-out by removing the bot from your server\n` +
+			`--------------------------------------------------\n` +
+			`\`\`\``;
 
-		container.addTextDisplayComponents(
-			new TextDisplayBuilder().setContent(`ℹ️ **Privacy Policy**`)
-		);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		const content = `**We value your privacy and handle data responsibly**\n\n` +
-			`**📁 Data We Collect**\n` +
-			`├─ Discord User ID for identification and functionality\n` +
-			`├─ Guild ID for server-specific settings\n` +
-			`├─ Music listening history for recommendations\n` +
-			`├─ Custom prefixes and bot preferences\n` +
-			`└─ Premium status and subscription information\n\n` +
-			`**✅ How We Use Data**\n` +
-			`├─ Providing core bot functionality and music services\n` +
-			`├─ Maintaining user preferences and settings\n` +
-			`├─ Anti-abuse protection and cooldown management\n` +
-			`├─ Premium feature access and subscriptions\n` +
-			`└─ Improving service quality and experience\n\n` +
-			`**➕ Data Storage & Security**\n` +
-			`├─ Stored securely in encrypted databases\n` +
-			`├─ Industry-standard security measures implemented\n` +
-			`├─ Regular backups ensure data integrity\n` +
-			`└─ Access restricted to authorized team members\n\n` +
-			`**❌ Data Sharing**\n` +
-			`├─ We do not sell personal data to third parties\n` +
-			`├─ Music metadata sourced from public APIs\n` +
-			`├─ Anonymous usage statistics for improvements\n` +
-			`└─ Legal compliance may require disclosure\n\n` +
-			`**🔄 Your Rights**\n` +
-			`├─ Request data deletion through support\n` +
-			`├─ View stored data through bot commands\n` +
-			`├─ Opt-out by discontinuing bot usage\n` +
-			`└─ Update or correct information anytime\n\n` +
-			`*Effective: August 2025 | Last updated: August 2025*`;
-
-		const thumbnailUrl = config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork;
-
-		const section = new SectionBuilder()
-			.addTextDisplayComponents(new TextDisplayBuilder().setContent(content))
-			.setThumbnailAccessory(new ThumbnailBuilder().setURL(thumbnailUrl));
-
-		container.addSectionComponents(section);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		return container;
+		return buildCard({
+			header: `[ℹ️] Privacy Policy`,
+			body: content,
+			thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
+			accent: true,
+		});
 	}
 
 	_createErrorContainer(message) {
-		const container = new ContainerBuilder();
-
-		container.addTextDisplayComponents(
-			new TextDisplayBuilder().setContent(`❌ **Error**`)
-		);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		const thumbnailUrl = config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork;
-
-		const section = new SectionBuilder()
-			.addTextDisplayComponents(new TextDisplayBuilder().setContent(message))
-			.setThumbnailAccessory(new ThumbnailBuilder().setURL(thumbnailUrl));
-
-		container.addSectionComponents(section);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		return container;
+		return buildErrorCard(message);
 	}
 }
 

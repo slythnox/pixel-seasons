@@ -15,6 +15,7 @@ import {
 import { config } from '#config/config';
 import { Command } from '#engine/BaseCommand';
 import { logger } from '#helpers/ConsoleLogger';
+import { formatTrackLink } from '#helpers/ConsoleUI';
 
 class MoveCommand extends Command {
   constructor() {
@@ -113,7 +114,7 @@ class MoveCommand extends Command {
     const direction = fromPos < toPos ? 'down' : 'up';
     const content = `**Successfully repositioned track in queue**\n\n` +
       `**🎵 Moved Track**\n` +
-      `├─ **[${track.info.title}](${track.info.uri || '#'})**\n` +
+      `├─ **${formatTrackLink(track.info.title, track.info.uri)}**\n` +
       `├─ Artist: ${track.info.author || 'Unknown'}\n` +
       `├─ From position: ${fromPos}\n` +
       `├─ To position: ${toPos}\n` +

@@ -16,6 +16,7 @@ import { PlaybackController } from "#controllers/PlaybackController";
 import { db } from "#store/StoreManager";
 import { config } from "#config/config";
 import { logger } from "#helpers/ConsoleLogger";
+import { formatTrackLink } from "#helpers/ConsoleUI";
 import { fetchJson } from "#helpers/FetchWithTimeout";
 
 const LASTFM_API_KEY   ="91a37ab5999def738d2af6ef813bf1eb";
@@ -188,7 +189,7 @@ class RecommendationsCommand extends Command {
     container.addSectionComponents(
       new SectionBuilder()
         .addTextDisplayComponents(
-          new TextDisplayBuilder().setContent(`**Based On:** [${currentTrack.info.title}](${currentTrack.info.uri})`),
+          new TextDisplayBuilder().setContent(`**Based On:** ${formatTrackLink(currentTrack.info.title, currentTrack.info.uri)}`),
           new TextDisplayBuilder().setContent(`*by ${currentTrack.info.author} | ${this._formatDuration(currentTrack.info.duration)}*`)
         )
         .setThumbnailAccessory(new ThumbnailBuilder().setURL(currentTrack.info.artworkUrl || config.assets.defaultTrackArtwork))
@@ -210,7 +211,7 @@ class RecommendationsCommand extends Command {
       container.addSectionComponents(
         new SectionBuilder()
           .addTextDisplayComponents(
-            new TextDisplayBuilder().setContent(`**${index + 1}. [${rec.name}](${rec.url})**`),
+            new TextDisplayBuilder().setContent(`**${index + 1}. ${formatTrackLink(rec.name, rec.url)}**`),
             new TextDisplayBuilder().setContent(`*by ${rec.artist} | ${metaInfo}*`)
           )
           .setThumbnailAccessory(new ThumbnailBuilder().setURL(rec.image))

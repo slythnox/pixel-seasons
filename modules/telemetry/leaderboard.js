@@ -8,26 +8,18 @@
  */
 
 import { Command } from '#engine/BaseCommand';
-import {
-	ContainerBuilder,
-	MessageFlags,
-	SeparatorBuilder,
-	SeparatorSpacingSize,
-	TextDisplayBuilder,
-} from 'discord.js';
+import { MessageFlags } from 'discord.js';
 
 import { brand, config } from '#config/config';
 import { db }            from '#store/StoreManager';
 import { Cache }         from '#helpers/InMemoryCache';
 import { logger }        from '#helpers/ConsoleLogger';
+import { buildCard }     from '#helpers/ConsoleUI';
 
 /** Guild leaderboard cache — 60-second TTL. */
 const lbCache = new Cache(60_000);
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-const MEDALS     = ['🥇', '🥈', '🥉'];
-const RANK_EMOJI = (i) => i < 3 ? MEDALS[i] : `**${i + 1}.**`;
 
 /**
  * Resolves a display name for a Discord user ID.
@@ -64,12 +56,6 @@ class LeaderboardCommand extends Command {
 		});
 	}
 
-	// ─── Prefix ───────────────────────────────────────────────────────────────
-
-
-
-	// ─── Slash ────────────────────────────────────────────────────────────────
-
 	async execute(ctx) {
 		try {
 			const { client, interaction } = ctx;
@@ -103,9 +89,8 @@ class LeaderboardCommand extends Command {
 		let body;
 
 		if (!rows || rows.length === 0) {
-			body =
-				'No one has played any music yet!\n\n' +
-				`Use \`/play\` to start earning points and be the first on the leaderboard.`;
+			body = `No playback history found on this server.\n` +
+				`Use /play to listen to music and earn points.`;
 		} else {
 			// Resolve all usernames in parallel
 			const names = await Promise.all(
@@ -113,37 +98,27 @@ class LeaderboardCommand extends Command {
 			);
 
 			const lines = rows.map((row, i) => {
-				const medal = RANK_EMOJI(i);
-				const name  = names[i];
-				const pts   = row.score.toLocaleString();
-				const trk   = row.tracks_played.toLocaleString();
-				return `${medal} **${name}** — ${pts} pts *(${trk} tracks)*`;
+				const medal = (i + 1).toString().padStart(2, '0');
+				const name  = names[i].slice(0, 20).padEnd(20, ' ');
+				const pts   = row.score.toLocaleString().padStart(6, ' ');
+				const trk   = row.tracks_played.toLocaleString().padStart(4, ' ');
+				return `├─ [${medal}] ${name} :: ${pts} Points (${trk} Songs)`;
 			});
 
-			body = lines.join('\n');
+			body = `\`\`\`\n` +
+				`Rankings:\n` +
+				lines.join('\n') + `\n` +
+				`└─ Earn 10 points per song played\n` +
+				`--------------------------------------------------\n` +
+				`\`\`\``;
 		}
 
-		const content =
-			`**🎵 ${guildName} — Music Leaderboard**\n` +
-			`*Top ${Math.min(rows?.length ?? 0, 10)} listeners this server*\n\n` +
-			body +
-			`\n\n*+10 pts per track • Use \`/score\` to check your rank*`;
-
-		return new ContainerBuilder()
-			.addTextDisplayComponents(
-				new TextDisplayBuilder().setContent(
-					`ℹ️ **Music Leaderboard — ${guildName}**`,
-				),
-			)
-			.addSeparatorComponents(
-				new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
-			)
-			.addTextDisplayComponents(
-				new TextDisplayBuilder().setContent(content),
-			)
-			.addSeparatorComponents(
-				new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
-			);
+		return buildCard({
+			header: `[📊] Server Leaderboard // ${guildName.toUpperCase()}`,
+			body,
+			thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
+			accent: true,
+		});
 	}
 }
 

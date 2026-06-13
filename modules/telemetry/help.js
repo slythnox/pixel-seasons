@@ -161,35 +161,35 @@ class HelpCommand extends Command {
 			(v, idx, arr) => arr.findIndex(c => c.name === v.name) === idx,
 		);
 
-		// Build category lines
+		const headerText = `[⭐] Command Menu`;
+		
+		let bodyText = `\`\`\`\n` +
+			`Status    : Online\n` +
+			`Categories: ${categories.size} available\n` +
+			`Commands  : ${uniqueCmds.length} loaded\n` +
+			`Access    : Public\n` +
+			`--------------------------------------------------\n`;
+			
 		const catLines = [...categories.keys()]
 			.map(cat => {
 				const meta  = getCategoryMeta(cat);
 				const count = (categories.get(cat) || []).length;
-				return `${meta.icon} **${meta.label}** — ${count} command${count === 1 ? '' : 's'}`;
+				const label = meta.label.padEnd(10, ' ');
+				return `├─ ${meta.icon} ${label} : ${count.toString().padStart(2, '0')} commands`;
 			})
 			.join('\n');
+			
+		bodyText += catLines + `\n` +
+			`└─ Select a category from the menu below\n` +
+			`--------------------------------------------------\n` +
+			`\`\`\``;
 
-		const container = new ContainerBuilder().setAccentColor(NAPSTER_CYAN);
-
-		container.addSectionComponents(
-			new SectionBuilder()
-				.addTextDisplayComponents(
-					new TextDisplayBuilder().setContent(`⭐ **${brand.name}**`),
-					new TextDisplayBuilder().setContent(
-						`${catLines}\n-# ${uniqueCmds.length} commands across ${categories.size} categories`,
-					),
-				)
-				.setThumbnailAccessory(
-					new ThumbnailBuilder().setURL(
-						config.assets?.helpThumbnail || config.assets?.defaultThumbnail,
-					),
-				),
-		);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
-		);
+		const container = buildCard({
+			header: headerText,
+			body: bodyText,
+			thumbnail: config.assets?.helpThumbnail || config.assets?.defaultThumbnail || 'https://github.com/slythnox/image-hosting/blob/main/akshew.jpg?raw=true',
+			accent: true,
+		});
 
 		// Category select
 		const catOptions = [...categories.keys()].map(cat => {
@@ -206,7 +206,7 @@ class HelpCommand extends Command {
 			new ActionRowBuilder().addComponents(
 				new StringSelectMenuBuilder()
 					.setCustomId('help_category_select')
-					.setPlaceholder('Browse a category…')
+					.setPlaceholder('Select Category')
 					.addOptions(catOptions),
 			),
 		);
@@ -232,32 +232,38 @@ class HelpCommand extends Command {
 			for (const [, subcatCmds] of subcats) allCmds.push(...subcatCmds);
 		}
 
-		// Build compact list
-		const cmdLines = allCmds
-			.filter((cmd, idx, arr) => arr.findIndex(c => c.name === cmd.name) === idx)
-			.map(cmd => `\`/${cmd.name}\``)
-			.join('  ');
+		const uniqueList = allCmds.filter((cmd, idx, arr) => arr.findIndex(c => c.name === cmd.name) === idx);
 
-		const container = new ContainerBuilder();
+		const headerText = `[${meta.icon}] ${meta.label} Category`;
+		
+		let bodyText = `\`\`\`\n` +
+			`Category  : ${meta.label}\n` +
+			`Commands  : ${uniqueList.length} available\n` +
+			`--------------------------------------------------\n`;
 
-		container.addSectionComponents(
-			new SectionBuilder()
-				.addTextDisplayComponents(
-					new TextDisplayBuilder().setContent(`${meta.icon} **${meta.label}**`),
-					new TextDisplayBuilder().setContent(`${cmdLines}\n-# Select a command for details.`),
-				)
-				.setThumbnailAccessory(
-					new ThumbnailBuilder().setURL(config.assets?.helpThumbnail || config.assets?.defaultThumbnail),
-				),
-		);
+		const cmdLines = uniqueList
+			.map((cmd, index) => {
+				const num = (index + 1).toString().padStart(2, '0');
+				const name = `/${cmd.name}`.padEnd(15, ' ');
+				const desc = cmd.description ? (cmd.description.length > 30 ? cmd.description.slice(0, 27) + '...' : cmd.description) : 'No description';
+				return `├─ [${num}] ${name} :: ${desc}`;
+			})
+			.join('\n');
 
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
-		);
+		bodyText += cmdLines + `\n` +
+			`└─ Select a command below for more details\n` +
+			`--------------------------------------------------\n` +
+			`\`\`\``;
+
+		const container = buildCard({
+			header: headerText,
+			body: bodyText,
+			thumbnail: config.assets?.helpThumbnail || config.assets?.defaultThumbnail || 'https://github.com/slythnox/image-hosting/blob/main/akshew.jpg?raw=true',
+			accent: true,
+		});
 
 		// Command select
-		const cmdOptions = allCmds
-			.filter((cmd, idx, arr) => arr.findIndex(c => c.name === cmd.name) === idx)
+		const cmdOptions = uniqueList
 			.slice(0, 25)
 			.map(cmd => ({
 				label:       cmd.name,
@@ -269,14 +275,14 @@ class HelpCommand extends Command {
 			new ActionRowBuilder().addComponents(
 				new StringSelectMenuBuilder()
 					.setCustomId(`help_cmd_select_${category}`)
-					.setPlaceholder('Select a command…')
+					.setPlaceholder('Select Command')
 					.addOptions(cmdOptions),
 			),
 		);
 
 		container.addActionRowComponents(
 			new ActionRowBuilder().addComponents(
-				new ButtonBuilder().setCustomId('help_home').setLabel('Home').setStyle(ButtonStyle.Secondary),
+				new ButtonBuilder().setCustomId('help_home').setLabel('[ Back to Home ]').setStyle(ButtonStyle.Secondary),
 			),
 		);
 
@@ -289,45 +295,46 @@ class HelpCommand extends Command {
 	_commandCard(command) {
 		const meta = getCategoryMeta(command.category || 'misc');
 
-		const lines = [
-			command.description || 'No description provided.',
-			`\`/${command.usage || command.name}\``,
-		];
-
-		if (command.cooldown)       lines.push(`-# Cooldown: ${command.cooldown}s`);
-		if (command.aliases?.length) lines.push(`-# Aliases: ${command.aliases.map(a => `\`${a}\``).join(', ')}`);
+		const headerText = `[⭐] Command: /${command.name}`;
 
 		const flags = [];
-		if (command.voiceRequired)    flags.push('voice channel');
-		if (command.playerRequired)   flags.push('active player');
-		if (command.userPrem || command.guildPrem || command.anyPrem) flags.push('Napster Premium');
-		if (flags.length) lines.push(`-# Requires: ${flags.join(', ')}`);
+		if (command.voiceRequired)    flags.push('Voice Connection');
+		if (command.playerRequired)   flags.push('Active Player');
+		if (command.userPrem || command.guildPrem || command.anyPrem) flags.push('Premium Required');
+		const reqString = flags.length ? flags.join(' | ') : 'None';
 
-		const container = new ContainerBuilder();
+		let bodyText = `\`\`\`\n` +
+			`Command     : /${command.name}\n` +
+			`Description : ${command.description || 'No description'}\n` +
+			`Usage       : ${command.usage || command.name}\n` +
+			`Cooldown    : ${command.cooldown || 0}s\n` +
+			`Aliases     : ${command.aliases?.length ? command.aliases.join(', ') : 'None'}\n` +
+			`Requirements: ${reqString}\n` +
+			`--------------------------------------------------\n`;
 
-		container.addSectionComponents(
-			new SectionBuilder()
-				.addTextDisplayComponents(
-					new TextDisplayBuilder().setContent(`${meta.icon} **/${command.name}**`),
-					new TextDisplayBuilder().setContent(lines.join('\n')),
-				)
-				.setThumbnailAccessory(
-					new ThumbnailBuilder().setURL(config.assets?.helpThumbnail || config.assets?.defaultThumbnail),
-				),
-		);
+		if (command.examples && command.examples.length > 0) {
+			bodyText += `Examples:\n` +
+				command.examples.map(ex => `  ├─ /${ex}`).join('\n') + `\n` +
+				`--------------------------------------------------\n`;
+		}
 
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
-		);
+		bodyText += `\`\`\``;
+
+		const container = buildCard({
+			header: headerText,
+			body: bodyText,
+			thumbnail: config.assets?.helpThumbnail || config.assets?.defaultThumbnail || 'https://github.com/slythnox/image-hosting/blob/main/akshew.jpg?raw=true',
+			accent: true,
+		});
 
 		const navButtons = [
-			new ButtonBuilder().setCustomId('help_home').setLabel('Home').setStyle(ButtonStyle.Secondary),
+			new ButtonBuilder().setCustomId('help_home').setLabel('[ Back to Home ]').setStyle(ButtonStyle.Secondary),
 		];
 		if (command.category) {
 			navButtons.unshift(
 				new ButtonBuilder()
 					.setCustomId(`help_back_cat_${command.category}`)
-					.setLabel('Back')
+					.setLabel('[ Back to Category ]')
 					.setStyle(ButtonStyle.Secondary),
 			);
 		}
@@ -412,7 +419,7 @@ class HelpCommand extends Command {
 	// ── Directory scanner ─────────────────────────────────────────────────────
 
 	async _scan() {
-		const commandsPath = path.join(process.cwd(), 'commands');
+		const commandsPath = path.join(process.cwd(), 'modules');
 		const commands     = new Map();
 		const categories   = new Map();
 		const subcategories = new Map();

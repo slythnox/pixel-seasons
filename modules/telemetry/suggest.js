@@ -1,15 +1,8 @@
 import { Command } from "#engine/BaseCommand";
-import {
-	ContainerBuilder,
-	MessageFlags,
-	SectionBuilder,
-	SeparatorBuilder,
-	SeparatorSpacingSize,
-	TextDisplayBuilder,
-	ThumbnailBuilder,
-} from "discord.js";
+import { MessageFlags } from "discord.js";
 import { config, brand } from "#config/config";
 import { logger } from "#helpers/ConsoleLogger";
+import { buildCard, buildErrorCard } from "#helpers/ConsoleUI";
 
 class SuggestCommand extends Command {
 	constructor() {
@@ -36,8 +29,6 @@ class SuggestCommand extends Command {
 			},
 		});
 	}
-
-
 
 	async execute({ client, interaction }) {
 		try {
@@ -92,107 +83,49 @@ class SuggestCommand extends Command {
 	}
 
 	_createSuccessContainer() {
-		const container = new ContainerBuilder();
+		const content = `\`\`\`\n` +
+			`Status      : Submitted Successfully\n` +
+			`Recipient   : Development Team\n` +
+			`--------------------------------------------------\n` +
+			`Thank you for your feature suggestion!\n\n` +
+			`Next Steps:\n` +
+			`├─ Suggestion queued for design review\n` +
+			`├─ Reviewing feasibility & technical impact\n` +
+			`├─ Community feedback shapes priorities\n` +
+			`└─ Approved ideas added to the roadmap\n` +
+			`--------------------------------------------------\n` +
+			`\`\`\``;
 
-		container.addTextDisplayComponents(
-			new TextDisplayBuilder().setContent(`✅ **Suggestion Sent**`)
-		);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		const content = `**Thank you for your suggestion!**\n\n` +
-			`Your feature suggestion has been successfully sent to our development team. We love hearing ideas from our community!\n\n` +
-			`**ℹ️ What happens next:**\n` +
-			`├─ Our team will review your suggestion\n` +
-			`├─ We'll evaluate feasibility and impact\n` +
-			`├─ Popular suggestions get priority consideration\n` +
-			`└─ Approved features are added to our roadmap\n\n` +
-			`**➕ Implementation:** Good suggestions are typically considered for the next major update cycle.\n\n` +
-			`**📁 Stay Updated:** Join our support server to track suggestion status and upcoming features!\n\n` +
-			`*Thank you for helping shape ${brand.name}'s future!*`;
-
-
-		const section = new SectionBuilder()
-			.addTextDisplayComponents(new TextDisplayBuilder().setContent(content))
-			.setThumbnailAccessory(new ThumbnailBuilder().setURL(config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork));
-
-		container.addSectionComponents(section);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		return container;
+		return buildCard({
+			header: `[✔] Suggestion Submitted`,
+			body: content,
+			thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
+			accent: true,
+		});
 	}
 
 	_createUsageContainer() {
-		const container = new ContainerBuilder();
+		const content = `\`\`\`\n` +
+			`Command   : /suggest <your suggestion>\n` +
+			`Examples  :\n` +
+			`├─ /suggest Add spotify playlist import\n` +
+			`└─ /suggest Volume boost feature for quiet songs\n\n` +
+			`Popular Request Areas:\n` +
+			`├─ Audio effects & sound adjustments\n` +
+			`├─ Audio queue options\n` +
+			`└─ Custom playlist features\n` +
+			`--------------------------------------------------\n` +
+			`\`\`\``;
 
-		container.addTextDisplayComponents(
-			new TextDisplayBuilder().setContent(`ℹ️ **Suggestion Usage**`)
-		);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		const content = `**How to suggest features:**\n\n` +
-			`**✅ Usage:** \`suggest <your suggestion>\`\n` +
-			`**📁 Examples:**\n` +
-			`├─ \`suggest Add spotify playlist import\`\n` +
-			`├─ \`suggest Volume boost feature for quiet songs\`\n` +
-			`└─ \`suggest Custom sound effects and audio filters\`\n\n` +
-			`**➕ Good Suggestions Include:**\n` +
-			`├─ Clear description of the feature\n` +
-			`├─ How it would improve user experience\n` +
-			`├─ Specific use cases or examples\n` +
-			`└─ Why it would benefit the community\n\n` +
-			`**🔄 Popular Suggestion Categories:**\n` +
-			`├─ Music playback enhancements\n` +
-			`├─ Queue management features\n` +
-			`├─ Audio effects and filters\n` +
-			`├─ Playlist and favorites systems\n` +
-			`├─ User interface improvements\n` +
-			`└─ Integration with music platforms\n\n` +
-			`*Help us build the features you want to see!*`;
-
-		const section = new SectionBuilder()
-			.addTextDisplayComponents(new TextDisplayBuilder().setContent(content))
-			.setThumbnailAccessory(new ThumbnailBuilder().setURL(config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork));
-
-		container.addSectionComponents(section);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		return container;
+		return buildCard({
+			header: `[ℹ️] Suggestion Guide`,
+			body: content,
+			thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
+		});
 	}
 
 	_createErrorContainer(message) {
-		const container = new ContainerBuilder();
-
-		container.addTextDisplayComponents(
-			new TextDisplayBuilder().setContent(`❌ **Error**`)
-		);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		const section = new SectionBuilder()
-			.addTextDisplayComponents(new TextDisplayBuilder().setContent(message))
-			.setThumbnailAccessory(new ThumbnailBuilder().setURL(config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork));
-
-		container.addSectionComponents(section);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		return container;
+		return buildErrorCard(message);
 	}
 }
 

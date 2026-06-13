@@ -8,32 +8,18 @@
  */
 
 import { Command } from '#engine/BaseCommand';
-import {
-	ContainerBuilder,
-	MessageFlags,
-	SectionBuilder,
-	SeparatorBuilder,
-	SeparatorSpacingSize,
-	TextDisplayBuilder,
-	ThumbnailBuilder,
-} from 'discord.js';
+import { MessageFlags } from 'discord.js';
 
 import { brand, config } from '#config/config';
 import { db }            from '#store/StoreManager';
 import { Cache }         from '#helpers/InMemoryCache';
 import { logger }        from '#helpers/ConsoleLogger';
+import { buildCard }     from '#helpers/ConsoleUI';
 
 /** Cache individual score lookups for 30 seconds. */
 const scoreCache = new Cache(30_000);
 
-// ─── Medal helpers ────────────────────────────────────────────────────────────
-
-const RANK_MEDALS = ['🥇', '🥈', '🥉'];
-
-function rankLabel(rank) {
-	if (!rank) return '—';
-	return rank <= 3 ? `${RANK_MEDALS[rank - 1]} #${rank}` : `#${rank}`;
-}
+// ─── Helpers ────────────────────────────────────────────────────────────
 
 function relativeTime(timestampMs) {
 	if (!timestampMs) return 'Never';
@@ -63,12 +49,6 @@ class ScoreCommand extends Command {
 			},
 		});
 	}
-
-	// ─── Prefix ───────────────────────────────────────────────────────────────
-
-
-
-	// ─── Slash ────────────────────────────────────────────────────────────────
 
 	async execute(ctx) {
 		try {
@@ -121,41 +101,28 @@ class ScoreCommand extends Command {
 		const tracksGlobal = globalScore.total_tracks ?? 0;
 		const lastPlayed  = relativeTime(guildScore.last_played_at);
 
-		const body =
-			`**🎵 Score — ${guildName}**\n\n` +
-			`**Server Score**\n` +
-			`├─ 🏆 **Points:** ${pts.toLocaleString()}\n` +
-			`├─ 🎵 **Tracks Played:** ${tracksLocal.toLocaleString()}\n` +
-			`├─ 📊 **Server Rank:** ${rankLabel(guildRank)}\n` +
-			`└─ 🕐 **Last Played:** ${lastPlayed}\n\n` +
-			`**Global Score**\n` +
-			`├─ 🌐 **Total Points:** ${ptsGlobal.toLocaleString()}\n` +
-			`├─ 🎵 **Total Tracks:** ${tracksGlobal.toLocaleString()}\n` +
-			`└─ 📊 **Global Rank:** ${rankLabel(globalRank)}\n\n` +
-			`*+10 points per track played • ${brand.premiumTier} coming soon*`;
+		const body = `\`\`\`\n` +
+			`User        : ${user.username}\n` +
+			`Last Played : ${lastPlayed}\n` +
+			`--------------------------------------------------\n` +
+			`Server Stats (${guildName.slice(0, 20)}):\n` +
+			`├─ Points      : ${pts.toLocaleString()}\n` +
+			`├─ Songs       : ${tracksLocal.toLocaleString()}\n` +
+			`└─ Server Rank : ${guildRank ? `#${guildRank}` : '—'}\n` +
+			`--------------------------------------------------\n` +
+			`Global Stats:\n` +
+			`├─ Total Points: ${ptsGlobal.toLocaleString()}\n` +
+			`├─ Total Songs : ${tracksGlobal.toLocaleString()}\n` +
+			`└─ Global Rank : ${globalRank ? `#${globalRank}` : '—'}\n` +
+			`--------------------------------------------------\n` +
+			`\`\`\``;
 
-		const section = new SectionBuilder()
-			.addTextDisplayComponents(new TextDisplayBuilder().setContent(body))
-			.setThumbnailAccessory(
-				new ThumbnailBuilder().setURL(
-					user.displayAvatarURL({ size: 128 }) ??
-					config.assets?.defaultThumbnail,
-				),
-			);
-
-		return new ContainerBuilder()
-			.addTextDisplayComponents(
-				new TextDisplayBuilder().setContent(
-					`ℹ️ **${user.displayName ?? user.username}'s Score**`,
-				),
-			)
-			.addSeparatorComponents(
-				new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
-			)
-			.addSectionComponents(section)
-			.addSeparatorComponents(
-				new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
-			);
+		return buildCard({
+			header: `[📊] Listener Statistics`,
+			body,
+			thumbnail: user.displayAvatarURL({ size: 128 }) ?? config.assets?.defaultThumbnail,
+			accent: true,
+		});
 	}
 }
 

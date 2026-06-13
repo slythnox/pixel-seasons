@@ -1,15 +1,8 @@
 import { Command } from "#engine/BaseCommand";
-import {
-	ContainerBuilder,
-	MessageFlags,
-	SectionBuilder,
-	SeparatorBuilder,
-	SeparatorSpacingSize,
-	TextDisplayBuilder,
-	ThumbnailBuilder,
-} from "discord.js";
+import { MessageFlags } from "discord.js";
 import { config, brand } from "#config/config";
 import { logger } from "#helpers/ConsoleLogger";
+import { buildCard, buildErrorCard } from "#helpers/ConsoleUI";
 
 class FeedbackCommand extends Command {
 	constructor() {
@@ -36,8 +29,6 @@ class FeedbackCommand extends Command {
 			},
 		});
 	}
-
-
 
 	async execute({ client, interaction }) {
 		try {
@@ -91,100 +82,49 @@ class FeedbackCommand extends Command {
 	}
 
 	_createSuccessContainer() {
-		const container = new ContainerBuilder();
-
-		container.addTextDisplayComponents(
-			new TextDisplayBuilder().setContent(`✅ **Feedback Sent**`)
-		);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		const content = `**Thank you for your feedback!**\n\n` +
-			`Your feedback has been successfully sent to our development team. We appreciate you taking the time to help us improve ${brand.name}!\n\n` +
-
-			`**ℹ️ What happens next:**\n` +
+		const content = `\`\`\`\n` +
+			`Status       : Feedback Sent\n` +
+			`Recipient    : Developer Team\n` +
+			`--------------------------------------------------\n` +
+			`Thank you for helping us improve ${brand.name}!\n\n` +
+			`What happens next:\n` +
 			`├─ Our team will review your feedback\n` +
-			`├─ We'll consider it for future updates\n` +
-			`├─ Important issues get priority attention\n` +
-			`└─ You may receive a follow-up if needed\n\n` +
-			`*Thank you for helping us make ${brand.name} better!*`;
+			`├─ Feature requests are added to our backlog\n` +
+			`└─ Bug reports are prioritized immediately\n` +
+			`--------------------------------------------------\n` +
+			`\`\`\``;
 
-
-		const section = new SectionBuilder()
-			.addTextDisplayComponents(new TextDisplayBuilder().setContent(content))
-			.setThumbnailAccessory(new ThumbnailBuilder().setURL(config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork));
-
-		container.addSectionComponents(section);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		return container;
+		return buildCard({
+			header: `[✔] Feedback Submitted`,
+			body: content,
+			thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
+			accent: true,
+		});
 	}
 
 	_createUsageContainer() {
-		const container = new ContainerBuilder();
+		const content = `\`\`\`\n` +
+			`Command   : /feedback <message>\n` +
+			`Examples  :\n` +
+			`├─ /feedback Great bot, love the music quality!\n` +
+			`├─ /feedback The commands are very responsive\n` +
+			`└─ /feedback Could you add a sleep timer?\n\n` +
+			`Types of Feedback:\n` +
+			`├─ Feature requests & ideas\n` +
+			`├─ User interface styling suggestions\n` +
+			`└─ Playback & streaming issues\n` +
+			`--------------------------------------------------\n` +
+			`\`\`\``;
 
-		container.addTextDisplayComponents(
-			new TextDisplayBuilder().setContent(`ℹ️ **Feedback Usage**`)
-		);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		const content = `**How to send feedback:**\n\n` +
-			`**✅ Usage:** \`feedback <your message>\`\n` +
-			`**📁 Examples:**\n` +
-			`├─ \`feedback Great bot, love the music quality!\`\n` +
-			`├─ \`feedback The commands are very responsive\`\n` +
-			`└─ \`feedback Could use more audio filters\`\n\n` +
-			`**➕ What to include:**\n` +
-			`├─ Your experience with the bot\n` +
-			`├─ Features you love or dislike\n` +
-			`├─ Performance observations\n` +
-			`└─ General suggestions for improvement\n\n` +
-			`*Your feedback helps us make ${brand.name} better for everyone!*`;
-
-
-		const section = new SectionBuilder()
-			.addTextDisplayComponents(new TextDisplayBuilder().setContent(content))
-			.setThumbnailAccessory(new ThumbnailBuilder().setURL(config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork));
-
-		container.addSectionComponents(section);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		return container;
+		return buildCard({
+			header: `[ℹ️] Feedback Help & Usage`,
+			body: content,
+			thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
+		});
 	}
 
 	_createErrorContainer(message) {
-		const container = new ContainerBuilder();
-
-		container.addTextDisplayComponents(
-			new TextDisplayBuilder().setContent(`❌ **Error**`)
-		);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		const section = new SectionBuilder()
-			.addTextDisplayComponents(new TextDisplayBuilder().setContent(message))
-			.setThumbnailAccessory(new ThumbnailBuilder().setURL(config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork));
-
-		container.addSectionComponents(section);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		return container;
+		return buildErrorCard(message);
 	}
 }
 

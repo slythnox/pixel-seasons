@@ -4,6 +4,7 @@ import { PlaybackController } from "#controllers/PlaybackController";
 import { db } from "#store/StoreManager";
 import { config } from "#config/config";
 import { logger } from "#helpers/ConsoleLogger";
+import { formatTrackLink } from "#helpers/ConsoleUI";
 
 const MAX_RESULTS = 6;
 
@@ -171,7 +172,7 @@ class SearchCommand extends Command {
         container.addSectionComponents(
           new SectionBuilder()
             .addTextDisplayComponents(
-              new TextDisplayBuilder().setContent(`**${index + 1}. [${track.info.title}](${track.info.uri})**`),
+              new TextDisplayBuilder().setContent(`**${index + 1}. ${formatTrackLink(track.info.title, track.info.uri)}**`),
               new TextDisplayBuilder().setContent(`*by ${track.info.author || 'Unknown'} | ${this._formatDuration(track.info.duration)} | ${track.source}*`)
             )
             .setThumbnailAccessory(new ThumbnailBuilder().setURL(track.info.artworkUrl || config.assets.defaultTrackArtwork))
@@ -491,8 +492,8 @@ class SearchCommand extends Command {
       let successMessage;
       if (wasEmpty && addedCount > 0) {
         successMessage = addedCount === 1
-          ? `**Now Playing:** [${addedTracks[0].info.title}](${addedTracks[0].info.uri})`
-          : `**Now Playing:** [${addedTracks[0].info.title}](${addedTracks[0].info.uri})\n*+ ${addedCount - 1} more tracks added to queue*`;
+          ? `**Now Playing:** ${formatTrackLink(addedTracks[0].info.title, addedTracks[0].info.uri)}`
+          : `**Now Playing:** ${formatTrackLink(addedTracks[0].info.title, addedTracks[0].info.uri)}\n*+ ${addedCount - 1} more tracks added to queue*`;
       } else {
         successMessage = `**Added ${addedCount} track${addedCount > 1 ? 's' : ''} to queue**`;
       }

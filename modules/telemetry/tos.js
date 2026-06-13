@@ -1,15 +1,8 @@
 import { Command } from "#engine/BaseCommand";
-import {
-	ContainerBuilder,
-	MessageFlags,
-	SectionBuilder,
-	SeparatorBuilder,
-	SeparatorSpacingSize,
-	TextDisplayBuilder,
-	ThumbnailBuilder,
-} from "discord.js";
+import { MessageFlags } from "discord.js";
 import { config, brand } from "#config/config";
 import { logger } from "#helpers/ConsoleLogger";
+import { buildCard, buildErrorCard } from "#helpers/ConsoleUI";
 
 class TermsOfServiceCommand extends Command {
 	constructor() {
@@ -28,8 +21,6 @@ class TermsOfServiceCommand extends Command {
 			},
 		});
 	}
-
-
 
 	async execute({ interaction }) {
 		try {
@@ -52,84 +43,35 @@ class TermsOfServiceCommand extends Command {
 	}
 
 	_createTermsContainer() {
-		const container = new ContainerBuilder();
+		const content = `\`\`\`\n` +
+			`Terms of Service & Usage Policy\n` +
+			`Effective : August 2025\n` +
+			`--------------------------------------------------\n` +
+			`Acceptable Use:\n` +
+			`├─ Use bot responsibly & follow Discord's ToS\n` +
+			`├─ Respect command cooldown rate limits\n` +
+			`└─ Do not exploit or abuse bot features\n\n` +
+			`Prohibited Activities:\n` +
+			`├─ Illegal activities or policy violations\n` +
+			`├─ Bypassing rate limits or bot restrictions\n` +
+			`└─ Disrupting service availability for others\n\n` +
+			`Enforcement:\n` +
+			`├─ Violations result in cooldowns or bans\n` +
+			`├─ Automated spam protection is active\n` +
+			`└─ Decisions are at the discretion of developers\n` +
+			`--------------------------------------------------\n` +
+			`\`\`\``;
 
-		container.addTextDisplayComponents(
-			new TextDisplayBuilder().setContent(`ℹ️ **Terms of Service**`)
-		);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		const content = `**By using ${brand.name}, you agree to these terms**\n\n` +
-
-			`**✅ Acceptable Use**\n` +
-			`├─ Use the bot responsibly and follow Discord's ToS\n` +
-			`├─ Respect all cooldowns and rate limits for fair usage\n` +
-			`├─ Do not attempt to exploit or abuse bot systems\n` +
-			`└─ Maintain appropriate conduct in all interactions\n\n` +
-			`**📁 Service Provision**\n` +
-			`├─ Service is provided "as-is" without uptime guarantees\n` +
-			`├─ Features may be modified or discontinued with notice\n` +
-			`├─ Premium features are subject to additional terms\n` +
-			`└─ We reserve the right to limit or suspend access\n\n` +
-			`**❌ Prohibited Activities**\n` +
-			`├─ Using the bot for illegal activities or copyright infringement\n` +
-			`├─ Attempting to bypass anti-abuse or security systems\n` +
-			`├─ Distributing malicious content or spam through the bot\n` +
-			`└─ Disrupting service availability for other users\n\n` +
-			`**🔄 Data & Privacy**\n` +
-			`├─ We collect minimal data necessary for functionality\n` +
-			`├─ User data is stored securely and not shared inappropriately\n` +
-			`├─ You may request data deletion at any time\n` +
-			`└─ See our Privacy Policy for complete data handling details\n\n` +
-			`**➕ Enforcement**\n` +
-			`├─ Violations may result in cooldown penalties or blacklisting\n` +
-			`├─ Automated systems monitor for abuse patterns\n` +
-			`├─ Appeals may be submitted through official channels\n` +
-			`└─ Decisions are made at the discretion of the development team\n\n` +
-			`*Effective: August 2025 | By using this bot, you acknowledge and accept these terms*`;
-
-		const thumbnailUrl = config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork;
-
-		const section = new SectionBuilder()
-			.addTextDisplayComponents(new TextDisplayBuilder().setContent(content))
-			.setThumbnailAccessory(new ThumbnailBuilder().setURL(thumbnailUrl));
-
-		container.addSectionComponents(section);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		return container;
+		return buildCard({
+			header: `[ℹ️] Terms of Service`,
+			body: content,
+			thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
+			accent: true,
+		});
 	}
 
 	_createErrorContainer(message) {
-		const container = new ContainerBuilder();
-
-		container.addTextDisplayComponents(
-			new TextDisplayBuilder().setContent(`❌ **Error**`)
-		);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		const thumbnailUrl = config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork;
-
-		const section = new SectionBuilder()
-			.addTextDisplayComponents(new TextDisplayBuilder().setContent(message))
-			.setThumbnailAccessory(new ThumbnailBuilder().setURL(thumbnailUrl));
-
-		container.addSectionComponents(section);
-
-		container.addSeparatorComponents(
-			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-		);
-
-		return container;
+		return buildErrorCard(message);
 	}
 }
 
