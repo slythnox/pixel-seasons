@@ -51,7 +51,7 @@ export default class DiscordHandler {
 
 	async unregisterAll() {
 		for (const [eventName, listener] of this.registeredEvents) {
-			this.client.removeListener(eventName, listerner);
+			this.client.removeListener(eventName, listener);
 		}
 		this.registeredEvents.clear();
 	}

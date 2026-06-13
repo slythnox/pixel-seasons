@@ -36,7 +36,7 @@ export class CommandRegistry {
 
 	// ─── Loading ─────────────────────────────────────────────────────────────
 
-	async loadCommands(dirPath = '../commands') {
+	async loadCommands(dirPath = '../modules') {
 		logger.info('CommandRegistry', 'Loading commands…');
 		this.commands.clear();
 		this.slashCommandFiles.clear();

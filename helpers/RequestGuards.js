@@ -18,10 +18,10 @@ import { PermissionsBitField } from 'discord.js';
 
 import { config }            from '#config/config';
 import { db }                from '#store/StoreManager';
-import { Cache }             from '#helpers/InMemoryCache';
 import { RequestContext }     from '#helpers/RequestContext';
 import { cooldownManager }   from '#helpers/ThrottleManager';
 import { PlaybackController }     from '#controllers/PlaybackController';
+import { blacklistCache, premiumCache } from '#helpers/GuardCaches';
 import {
 	canUseCommand,
 	getMissingBotPermissions,
@@ -35,36 +35,10 @@ import {
 } from '#helpers/ResponseHandler';
 import { logger } from '#helpers/ConsoleLogger';
 
-// ─── Module-level caches ──────────────────────────────────────────────────────
-
-/** Premium status cache — `"userId:guildId"` → premium object | `false` */
-const premiumCache   = new Cache(60_000);   // 60 s
-
-/** Blacklist cache — `"user:userId"` | `"guild:guildId"` → boolean */
-const blacklistCache = new Cache(120_000);  // 2 min
-
-// ─── Cache invalidation helpers ───────────────────────────────────────────────
-
-/**
- * Call immediately after granting or revoking premium so the cache doesn't
- * serve stale data for up to 60 s.
- *
- * @param {string} userId
- * @param {string} [guildId]
- */
-export function invalidatePremiumCache(userId, guildId) {
-	if (userId) premiumCache.deleteByPrefix(`${userId}:`);
-	// Keys are formatted as 'userId:guildId' — guild invalidation requires suffix match.
-	if (guildId) premiumCache.deleteBySuffix(`:${guildId}`);
-}
-
-/**
- * @param {'user'|'guild'} type
- * @param {string} id
- */
-export function invalidateBlacklistCache(type, id) {
-	blacklistCache.delete(`${type}:${id}`);
-}
+export {
+	invalidateBlacklistCache,
+	invalidatePremiumCache,
+} from '#helpers/GuardCaches';
 
 // ─── Context extraction ───────────────────────────────────────────────────────
 
@@ -214,10 +188,13 @@ async function guardPlayingRequired(interaction, command, ctx, music) {
 }
 
 async function guardCooldown(interaction, command, ctx) {
-	// Get cached premium status (may be undefined on first call — that's fine,
-	// we fall back to a DB read only when the cache is cold).
-	const cached     = premiumCache.get(`${ctx.userId}:${ctx.guildId}`);
-	const hasPremium = cached !== undefined ? Boolean(cached) : Boolean(db.hasAnyPremium(ctx.userId, ctx.guildId));
+	// Get cached premium status (uses getOrSet to populate the cache and avoid a duplicate DB call in guardPremium).
+	const cacheKey = `${ctx.userId}:${ctx.guildId}`;
+	const premiumStatus = await premiumCache.getOrSet(
+		cacheKey,
+		() => db.hasAnyPremium(ctx.userId, ctx.guildId),
+	);
+	const hasPremium = Boolean(premiumStatus);
 
 	const secondsLeft = cooldownManager.check(ctx.userId, command, hasPremium);
 	if (!secondsLeft) return false;

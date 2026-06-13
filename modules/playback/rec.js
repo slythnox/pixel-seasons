@@ -16,6 +16,7 @@ import { PlaybackController } from "#controllers/PlaybackController";
 import { db } from "#store/StoreManager";
 import { config } from "#config/config";
 import { logger } from "#helpers/ConsoleLogger";
+import { fetchJson } from "#helpers/FetchWithTimeout";
 
 const LASTFM_API_KEY   ="91a37ab5999def738d2af6ef813bf1eb";
 const LASTFM_BASE_URL   ="http://ws.audioscrobbler.com/2.0/";
@@ -122,12 +123,11 @@ class RecommendationsCommand extends Command {
 
     const url   =`${LASTFM_BASE_URL}?${params.toString()}`;
 
-    const response   =await fetch(url);
-    if (!response.ok) {
-      throw new Error(`Last.fm API request failed: ${response.status}`);
-    }
-
-    const data   =await response.json();
+    const data = await fetchJson(url, {
+      timeoutMs: 8_000,
+      retries: 1,
+      logger,
+    });
 
     if (data.error) {
       throw new Error(`Last.fm API error: ${data.message}`);

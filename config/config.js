@@ -17,7 +17,7 @@ export const brand = {
   /** Support server invite URL. */
   supportServer: process.env.SUPPORT_SERVER_URL || 'https://discord.gg/your-server',
   /** GitHub URL for source / links. */
-  github: process.env.GITHUB_URL || 'https://github.com/your-repo/napster-music',
+  github: process.env.GITHUB_URL || 'https://github.com/slythnox/Napster-Music',
 };
 
 const getEnvUrl = (key, fallback) => {

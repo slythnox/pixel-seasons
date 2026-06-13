@@ -15,6 +15,7 @@ import { config }        from '#config/config';
 import { PlaybackController } from '#controllers/PlaybackController';
 import { ListenerUtils }    from '#helpers/ListenerUtils';
 import { buildCard, buildSuccessCard, NAPSTER_CYAN } from '#helpers/ConsoleUI';
+import { fetchJson } from '#helpers/FetchWithTimeout';
 import { MessageFlags }  from 'discord.js';
 
 const LASTFM_API_KEY  = config.lastfm.apiKey;
@@ -251,10 +252,11 @@ async function fetchRecommendations(track, client, limit = 6) {
 		limit:       String(limit),
 	});
 
-	const response = await fetch(`${LASTFM_BASE_URL}?${params}`);
-	if (!response.ok) throw new Error(`Last.fm API request failed: ${response.status}`);
-
-	const data = await response.json();
+	const data = await fetchJson(`${LASTFM_BASE_URL}?${params}`, {
+		timeoutMs: 8_000,
+		retries: 1,
+		logger,
+	});
 	if (data.error) throw new Error(`Last.fm API error: ${data.message}`);
 
 	const similarTracks = data.similartracks?.track;

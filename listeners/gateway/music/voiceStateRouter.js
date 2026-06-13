@@ -4,6 +4,11 @@ import { logger } from '#helpers/ConsoleLogger';
 const aloneTimeouts = new Map();
 const muteStates = new Map();
 
+export function clearVoiceStateCache(guildId) {
+	clearAloneTimeout(guildId);
+	muteStates.delete(guildId);
+}
+
 export default {
 	name: "voiceStateUpdate",
 	once: false,
@@ -12,7 +17,10 @@ export default {
 			const guildId = newState.guild.id;
 			const player = client.music?.getPlayer(guildId);
 
-			if (!player) return;
+			if (!player) {
+				clearVoiceStateCache(guildId);
+				return;
+			}
 
 			const pm = new PlaybackController(player);
 			const botMember = newState.guild.members.me;

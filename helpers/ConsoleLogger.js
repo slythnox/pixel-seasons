@@ -20,6 +20,7 @@ import { fileURLToPath } from 'url';
 import chalk from 'chalk';
 
 import { config, brand } from '#config/config';
+import { fetchWithTimeout } from '#helpers/FetchWithTimeout';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LOG_DIR   = path.resolve(__dirname, '../logs');
@@ -102,11 +103,14 @@ class Logger {
 			});
 		}
 
-		fetch(config.webhook.url, {
+		fetchWithTimeout(config.webhook.url, {
 			method:  'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body:    JSON.stringify({ embeds: [embed], username: config.webhook.username }),
-		}).catch(() => {});
+			timeoutMs: 5_000,
+		}).catch(error => {
+			this.#write(this.#errorStream, this.#fmt('WARN', 'Webhook', `Failed to deliver log webhook: ${error.message}`));
+		});
 	}
 
 	// ─── Public log methods ─────────────────────────────────────────────────

@@ -18,6 +18,7 @@ import { LavalinkManager } from 'lavalink-client';
 import { logger }          from '#helpers/ConsoleLogger';
 import { config }          from '#config/config';
 import { db }              from '#store/StoreManager';
+import { metrics }         from '#helpers/Metrics';
 import {
 	startNodeHealthWatchdog,
 	schedulePlayTimeout,
@@ -341,12 +342,14 @@ export class AudioController {
 			return null;
 		}
 
+		const start = Date.now();
+		const { source = 'spsearch', requester } = options;
 		try {
-			const { source = 'spsearch', requester } = options;
 			const nodes = this.lavalink.nodeManager.leastUsedNodes('memory');
 
 			if (!nodes.length) {
 				logger.error('AudioController', 'No Lavalink node available for search');
+				metrics.increment('lavalink_search_error_total', { source, reason: 'no_nodes' });
 				return null;
 			}
 
@@ -363,11 +366,16 @@ export class AudioController {
 						timeoutPromise
 					]).finally(() => clearTimeout(searchTimeoutId));
 
+					const duration = Date.now() - start;
 					if (result?.tracks?.length) {
+						metrics.increment('lavalink_search_success_total', { source });
+						metrics.recordLatency('lavalink_search_duration_ms', duration, { source });
 						return result;
 					}
 					
 					// Return null if search succeeded but found nothing (don't failover for valid empty results)
+					metrics.increment('lavalink_search_empty_total', { source });
+					metrics.recordLatency('lavalink_search_duration_ms', duration, { source });
 					return null;
 				} catch (err) {
 					logger.warn('AudioController', `Node ${node.id} failed search for "${query}", trying next node...`);
@@ -375,9 +383,15 @@ export class AudioController {
 				}
 			}
 
+			const duration = Date.now() - start;
+			metrics.increment('lavalink_search_error_total', { source, reason: 'all_nodes_failed' });
+			metrics.recordLatency('lavalink_search_duration_ms', duration, { source });
 			logger.error('AudioController', `All nodes failed search for query "${query}"`);
 			return null;
 		} catch (error) {
+			const duration = Date.now() - start;
+			metrics.increment('lavalink_search_error_total', { source, reason: 'fatal_error' });
+			metrics.recordLatency('lavalink_search_duration_ms', duration, { source });
 			logger.error('AudioController', `Search error for query "${query}"`, error);
 			return null;
 		}

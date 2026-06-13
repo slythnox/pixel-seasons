@@ -5,9 +5,17 @@
   "type": "module",
   "main": "main.js",
   "scripts": {
-    "start": "node cluster.js",
-    "dev": "node --watch cluster.js",
-    "test": "node --test"
+    "start":           "node cluster.js",
+    "dev":             "node --watch cluster.js",
+    "test":            "node --test --test-reporter spec \"test/**/*.test.js\"",
+    "test:unit":       "node --test --test-reporter spec \"test/unit/*.test.js\"",
+    "test:integration":"node --test --test-reporter spec \"test/integration/*.test.js\"",
+    "test:integrity":  "node --test --test-reporter spec \"test/integrity/*.test.js\"",
+    "lint":            "node scripts/lint-check.js",
+    "check:imports":   "node scripts/check-imports.js",
+    "check:syntax":    "node --check main.js cluster.js",
+    "check:commands":  "node scripts/check-commands.js",
+    "quality-gate":    "node scripts/quality-gate.js"
   },
   "imports": {
     "#modules/*": "./modules/*.js",
@@ -31,7 +39,7 @@
   "license": "MIT",
   "dependencies": {
     "@napi-rs/canvas": "^0.1.74",
-    "better-sqlite3": "^11.9.1",
+    "better-sqlite3": "^12.10.0",
     "chalk": "^5.4.1",
     "discord-hybrid-sharding": "^2.2.6",
     "discord.js": "^14.22.0",

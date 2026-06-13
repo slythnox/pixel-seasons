@@ -1,9 +1,15 @@
 import { validateEnv } from '#helpers/ConfigValidator';
 validateEnv(); // Exits early with a clear message if required env vars are missing.
 
-import { NapsterClient } from '#engine/NapsterClient';
-import { logger }        from '#helpers/ConsoleLogger';
-import { config, brand } from '#config/config';
+const [
+	{ NapsterClient },
+	{ logger },
+	{ config, brand },
+] = await Promise.all([
+	import('#engine/NapsterClient'),
+	import('#helpers/ConsoleLogger'),
+	import('#config/config'),
+]);
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
 

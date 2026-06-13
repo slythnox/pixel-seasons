@@ -1,6 +1,6 @@
 import { logger } from '#helpers/ConsoleLogger';
 
-export default class nodeHandler {
+export default class LavalinkNodeGateway {
 	constructor(client) {
 		this.client = client;
 		this.music = client.music;

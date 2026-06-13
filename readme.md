@@ -478,7 +478,7 @@ napster-music/
 ### 1. Clone & Install
  
 ```bash
-git clone https://github.com/your-username/Napster-Music.git
+git clone https://github.com/slythnox/Napster-Music.git
 cd Napster-Music
 npm install
 ```

@@ -225,3 +225,5 @@ export class InMemoryCache {
 		return this.#store.size;
 	}
 }
+
+export { InMemoryCache as Cache };

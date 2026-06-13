@@ -12,6 +12,7 @@
 import { logger }    from '#helpers/ConsoleLogger';
 import { runGuards } from '#helpers/RequestGuards';
 import { sendError } from '#helpers/ResponseHandler';
+import { metrics }  from '#helpers/Metrics';
 
 export default {
 	name: 'interactionCreate',
@@ -63,11 +64,18 @@ async function _handleSlashCommand(interaction, client) {
 		const ctx = await runGuards(interaction, command, { client });
 		if (!ctx) {
 			logger.timing('SlashCmd', `/${command.name} execution blocked by guards`, startTime, 'debug');
+			metrics.increment('command_blocked_total', { command: command.name });
 			return; // Blocked — guard already replied.
 		}
 		await command.execute(ctx);
+		const duration = Date.now() - startTime;
+		metrics.increment('command_success_total', { command: command.name });
+		metrics.recordLatency('command_execution_duration_ms', duration, { command: command.name });
 		logger.timing('SlashCmd', `/${command.name} executed successfully`, startTime);
 	} catch (error) {
+		const duration = Date.now() - startTime;
+		metrics.increment('command_error_total', { command: command.name });
+		metrics.recordLatency('command_execution_duration_ms', duration, { command: command.name });
 		logger.timing('SlashCmd', `/${command.name} execution failed`, startTime, 'debug');
 		logger.error('SlashCmd', `Error executing /${command.name}`, error);
 

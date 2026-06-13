@@ -3,7 +3,6 @@ import {
 	ActionRowBuilder,
 	ButtonBuilder,
 	ButtonStyle,
-	ComponentType,
 	MessageFlags,
 } from 'discord.js';
 
@@ -21,51 +20,13 @@ import {
 } from '#helpers/ConsoleUI';
 
 import { formatTrackDuration } from '#helpers/StringFormatters';
+import { disableComponents } from '#helpers/ComponentLifecycle';
+import { parseQueueActionId, queueActionId } from '#helpers/ComponentIds';
+import { isUrl, normalizeSource, truncate } from '#helpers/PlaybackSource';
 
 // ─────────────────────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────────────────────
-
-function truncate(str, max) {
-	if (!str) return 'Unknown';
-	return str.length > max
-		? str.slice(0, max - 3) + '...'
-		: str;
-}
-
-function isUrl(string) {
-	try {
-		new URL(string);
-		return true;
-	} catch {
-		return false;
-	}
-}
-
-function normalizeSource(source) {
-	const map = {
-		yt: 'ytsearch',
-		youtube: 'ytsearch',
-
-		sp: 'spsearch',
-		spotify: 'spsearch',
-
-		am: 'amsearch',
-		apple: 'amsearch',
-
-		sc: 'scsearch',
-		soundcloud: 'scsearch',
-
-		dz: 'dzsearch',
-		deezer: 'dzsearch',
-
-		js: 'jssearch',
-		jiosaavn: 'jssearch',
-		saavn: 'jssearch',
-	};
-
-	return map[source?.toLowerCase()] || 'ytsearch';
-}
 
 // ─────────────────────────────────────────────────────────────
 // Queue Buttons
@@ -74,17 +35,17 @@ function normalizeSource(source) {
 function buildQueueActionButtons(trackIndex, guildId) {
 	return new ActionRowBuilder().addComponents(
 		new ButtonBuilder()
-			.setCustomId(`play_now_${trackIndex}_${guildId}`)
+			.setCustomId(queueActionId('play_now', trackIndex, guildId))
 			.setLabel('Play Now')
 			.setStyle(ButtonStyle.Primary),
 
 		new ButtonBuilder()
-			.setCustomId(`play_next_${trackIndex}_${guildId}`)
+			.setCustomId(queueActionId('play_next', trackIndex, guildId))
 			.setLabel('Play Next')
 			.setStyle(ButtonStyle.Secondary),
 
 		new ButtonBuilder()
-			.setCustomId(`remove_track_${trackIndex}_${guildId}`)
+			.setCustomId(queueActionId('remove_track', trackIndex, guildId))
 			.setLabel('Remove')
 			.setStyle(ButtonStyle.Danger),
 	);
@@ -921,34 +882,16 @@ class PlayCommand extends Command {
 				try {
 					await interaction.deferUpdate();
 
-					const parts =
-						interaction.customId.split(
-							'_',
+					const parsed =
+						parseQueueActionId(
+							interaction.customId,
+							guildId,
 						);
 
-					if (parts.length < 3) {
-						return;
-					}
+					if (!parsed) return;
 
-					parts.pop();
-
-					const trackIndexStr =
-						parts.pop();
-
-					const action =
-						parts.join('_');
-
-					const trackIndex =
-						parseInt(
-							trackIndexStr,
-							10,
-						);
-
-					if (
-						isNaN(trackIndex)
-					) {
-						return;
-					}
+					const { action, trackIndex } =
+						parsed;
 
 					if (
 						!interaction.member
@@ -1141,72 +1084,6 @@ class PlayCommand extends Command {
 	}
 }
 
-// ─────────────────────────────────────────────────────────────
-// Disable Components
-// ─────────────────────────────────────────────────────────────
 
-function disableComponents(components) {
-	return components.map(component => {
-		if (
-			component.type ===
-			ComponentType.ActionRow
-		) {
-			return {
-				...component.toJSON(),
-
-				components:
-					component.components.map(
-						sub => ({
-							...sub.toJSON(),
-							disabled: true,
-						}),
-					),
-			};
-		}
-
-		if (
-			component.type ===
-			ComponentType.Container
-		) {
-			return {
-				...component.toJSON(),
-
-				components:
-					disableComponents(
-						component.components,
-					),
-			};
-		}
-
-		if (
-			component.type ===
-			ComponentType.Section
-		) {
-			const out = {
-				...component.toJSON(),
-
-				components:
-					disableComponents(
-						component.components,
-					),
-			};
-
-			if (
-				component.accessory?.type ===
-				ComponentType.Button
-			) {
-				out.accessory = {
-					...component.accessory.toJSON(),
-
-					disabled: true,
-				};
-			}
-
-			return out;
-		}
-
-		return component.toJSON();
-	});
-}
 
 export default new PlayCommand();

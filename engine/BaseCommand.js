@@ -73,3 +73,5 @@ export class BaseCommand {
 		return this.execute(ctx);
 	}
 }
+
+export { BaseCommand as Command };
