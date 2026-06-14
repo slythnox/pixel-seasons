@@ -80,9 +80,9 @@ class HelpCommand extends Command {
 
 	// ── Autocomplete ────────────────────────────────────────────────────────
 
-	async autocomplete({ interaction }) {
+	async autocomplete({ interaction, client }) {
 		try {
-			const { commands } = await this._scan();
+			const { commands } = await this._scan(client);
 			const query        = interaction.options.getFocused().toLowerCase();
 
 			const choices = [...new Set(
@@ -102,7 +102,7 @@ class HelpCommand extends Command {
 
 	async execute({ client, interaction }) {
 		try {
-			const { commands, categories, subcategories } = await this._scan();
+			const { commands, categories, subcategories } = await this._scan(client);
 			const commandName = interaction.options.getString('command');
 
 			if (commandName) {
@@ -411,63 +411,28 @@ class HelpCommand extends Command {
 
 	// ── Directory scanner ─────────────────────────────────────────────────────
 
-	async _scan() {
-		const commandsPath = path.join(process.cwd(), 'commands');
+	async _scan(client) {
 		const commands     = new Map();
 		const categories   = new Map();
 		const subcategories = new Map();
 
-		if (!fs.existsSync(commandsPath)) {
-			logger.warn('HelpCommand', 'Commands directory not found');
+		if (!client?.commandHandler) {
 			return { commands, categories, subcategories };
 		}
 
-		const recursivelyScan = async (dir, relativePath = '') => {
-			let entries;
-			try {
-				entries = fs.readdirSync(dir, { withFileTypes: true });
-			} catch (error) {
-				logger.error('HelpCommand', `Cannot read directory: ${dir}`, error);
-				return;
+		for (const [name, cmd] of client.commandHandler.commands.entries()) {
+			if (cmd.category === 'developer') continue;
+
+			commands.set(name, cmd);
+
+			const category = cmd.category || 'misc';
+			if (!categories.has(category)) {
+				categories.set(category, []);
 			}
-
-			await Promise.all(entries.map(async entry => {
-				const fullPath = path.join(dir, entry.name);
-				const relPath  = relativePath ? path.join(relativePath, entry.name) : entry.name;
-				const category = relativePath || 'misc';
-
-				if (entry.isDirectory()) {
-					await recursivelyScan(fullPath, relPath);
-				} else if (entry.isFile() && entry.name.endsWith('.js')) {
-					if (entry.name === 'Command.js') return;
-					try {
-						const { default: cmd } = await import(pathToFileURL(fullPath).href);
-						if (!cmd || typeof cmd !== 'object') return;
-
-						const finalCategory = cmd.category || category;
-						if (finalCategory === 'developer') return; // exclude developer commands from public help
-
-						const command = { ...cmd, category: finalCategory };
-						commands.set(command.name, command);
-
-						if (Array.isArray(command.aliases)) {
-							for (const alias of command.aliases) commands.set(alias, command);
-						}
-
-						if (!categories.has(finalCategory)) categories.set(finalCategory, []);
-						const catCmds = categories.get(finalCategory);
-						if (!catCmds.find(c => c.name === command.name)) catCmds.push(command);
-					} catch (error) {
-						logger.error('HelpCommand', `Error loading command from ${entry.name}:`, error);
-					}
-				}
-			}));
-		};
-
-		try {
-			await recursivelyScan(commandsPath);
-		} catch (error) {
-			logger.error('HelpCommand', 'Error scanning commands directory:', error);
+			const catCmds = categories.get(category);
+			if (!catCmds.find(c => c.name === cmd.name)) {
+				catCmds.push(cmd);
+			}
 		}
 
 		return { commands, categories, subcategories };

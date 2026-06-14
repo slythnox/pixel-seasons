@@ -9,9 +9,9 @@
  * - All core data proxy methods preserved.
  */
 
-import { Guild }   from '#store/schema/Guild';
-import { User }    from '#store/schema/User';
-import { Premium } from '#store/schema/Premium';
+import { Guild }   from '#store/schema/GuildSchema';
+import { User }    from '#store/schema/UserSchema';
+import { Premium } from '#store/schema/PremiumSchema';
 import { Scores }  from '#store/schema/ScoresSchema';
 import { logger }  from '#helpers/ConsoleLogger';
 
