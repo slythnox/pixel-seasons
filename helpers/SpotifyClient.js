@@ -1,8 +1,6 @@
 import { config } from '#config/config';
 import { logger } from '#helpers/ConsoleLogger';
 import { Cache }  from '#helpers/InMemoryCache';
-import { fetchJson } from '#helpers/FetchWithTimeout';
-import { metrics }   from '#helpers/Metrics';
 
 /** Short-term cache for Lavalink search results keyed on the query string. */
 const searchCache = new Cache(60_000); // 60-second TTL
@@ -23,88 +21,66 @@ export class SpotifyClient {
 				return this.accessToken;
 			}
 
-			if (this._tokenRefreshPromise) {
-				return this._tokenRefreshPromise;
+			if (!this.clientId || !this.clientSecret) {
+				logger.error(
+					'SpotifyClient',
+					'Spotify credentials not configured',
+				);
+				return null;
 			}
 
-			this._tokenRefreshPromise = (async () => {
-				try {
-					if (!this.clientId || !this.clientSecret) {
-						logger.error(
-							'SpotifyClient',
-							'Spotify credentials not configured',
-						);
-						return null;
-					}
+			const tokenEndpoint = 'https://accounts.spotify.com/api/token';
+			const authString = Buffer.from(
+				`${this.clientId}:${this.clientSecret}`,
+			).toString('base64');
 
-					const tokenEndpoint = 'https://accounts.spotify.com/api/token';
-					const authString = Buffer.from(
-						`${this.clientId}:${this.clientSecret}`,
-					).toString('base64');
+			const response = await fetch(tokenEndpoint, {
+				method: 'POST',
+				headers: {
+					Authorization: `Basic ${authString}`,
+					'Content-Type': 'application/x-www-form-urlencoded',
+				},
+				body: 'grant_type=client_credentials',
+			});
 
-					const data = await fetchJson(tokenEndpoint, {
-						method: 'POST',
-						headers: {
-							Authorization: `Basic ${authString}`,
-							'Content-Type': 'application/x-www-form-urlencoded',
-						},
-						body: 'grant_type=client_credentials',
-						timeoutMs: 8_000,
-						retries: 1,
-						logger,
-					});
+			const data = await response.json();
 
-					if (data.access_token) {
-						this.accessToken = data.access_token;
-						this.tokenExpiry = Date.now() + (data.expires_in - 60) * 1000;
-						return this.accessToken;
-					}
+			if (data.access_token) {
+				this.accessToken = data.access_token;
+				this.tokenExpiry = Date.now() + (data.expires_in - 60) * 1000;
+				return this.accessToken;
+			}
 
-					logger.error('SpotifyClient', `Failed to get access token: ${data.error_description || data.error || 'Unknown error'}`, data);
-					return null;
-				} catch (error) {
-					logger.error('SpotifyClient', 'Error getting access token', error);
-					return null;
-				} finally {
-					this._tokenRefreshPromise = null;
-				}
-			})();
-
-			return this._tokenRefreshPromise;
+			logger.error('SpotifyClient', `Failed to get access token: ${data.error_description || data.error || 'Unknown error'}`, data);
+			return null;
 		} catch (error) {
-			logger.error('SpotifyClient', 'Error in getAccessToken wrapper', error);
+			logger.error('SpotifyClient', 'Error getting access token', error);
 			return null;
 		}
 	}
 
 	async apiRequest(endpoint, method = 'GET') {
-		const start = Date.now();
-		// Strip query params and long alphanumeric IDs to prevent high metric label cardinality
-		const cleanEndpoint = endpoint.split('?')[0].replace(/\/[a-zA-Z0-9]{15,}/g, '/:id');
 		try {
 			const token = await this.getAccessToken();
-			if (!token) {
-				metrics.increment('spotify_api_error_total', { endpoint: cleanEndpoint, reason: 'no_token' });
-				return null;
-			}
+			if (!token) return null;
 
-			const res = await fetchJson(`${this.baseUrl}${endpoint}`, {
+			const response = await fetch(`${this.baseUrl}${endpoint}`, {
 				method,
 				headers: {
 					Authorization: `Bearer ${token}`,
 				},
-				timeoutMs: 8_000,
-				retries: 1,
-				logger,
 			});
-			const duration = Date.now() - start;
-			metrics.increment('spotify_api_request_total', { endpoint: cleanEndpoint });
-			metrics.recordLatency('spotify_api_request_duration_ms', duration, { endpoint: cleanEndpoint });
-			return res;
+
+			if (!response.ok) {
+				logger.error(
+					'SpotifyClient',
+					`API request failed: ${response.status} ${response.statusText}`,
+				);
+				return null;
+			}
+
+			return await response.json();
 		} catch (error) {
-			const duration = Date.now() - start;
-			metrics.increment('spotify_api_error_total', { endpoint: cleanEndpoint, reason: 'request_failed' });
-			metrics.recordLatency('spotify_api_request_duration_ms', duration, { endpoint: cleanEndpoint });
 			logger.error(
 				'SpotifyClient',
 				`API request error: ${endpoint}`,

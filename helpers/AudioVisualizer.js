@@ -379,7 +379,7 @@ export default class AudioVisualizer {
 		this.drawFrequencyBars(ctx, infoX, bottomY + 2, 8);
 
 		// Draw specs/telemetry text
-		const telemetrySpecs = `Time: ${new Date().toLocaleTimeString()} | Bitrate: 320kbps | Source: ${source}`;
+		const telemetrySpecs = `SYS_CLK: ${new Date().toLocaleTimeString()} | BITRATE: 320KBPS | SRC: ${source}`;
 		this.drawTelemetryText(
 			ctx,
 			telemetrySpecs,
@@ -396,7 +396,7 @@ export default class AudioVisualizer {
 		ctx.textBaseline = 'middle';
 		ctx.fillStyle = '#658099';
 		ctx.font = '13px "Inter SemiBold"';
-		ctx.fillText('NAPSTER MUSIC', width - margin - 5, bottomY);
+		ctx.fillText('NAPSTER TELEMETRY', width - margin - 5, bottomY);
 		ctx.restore();
 
 		return canvas.toBuffer('image/png');

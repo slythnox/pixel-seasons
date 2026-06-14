@@ -16,7 +16,6 @@ import { PlaybackController } from "#controllers/PlaybackController";
 import { db } from "#store/StoreManager";
 import { config } from "#config/config";
 import { logger } from "#helpers/ConsoleLogger";
-import { formatTrackLink } from "#helpers/ConsoleUI";
 
 const TRACKS_PER_PAGE   = 5;
 
@@ -144,7 +143,7 @@ class HistoryCommand extends Command {
         container.addSectionComponents(
           new SectionBuilder()
             .addTextDisplayComponents(
-              new TextDisplayBuilder().setContent(`**${trueIndex + 1}. ${formatTrackLink(title, track.uri)}**`),
+              new TextDisplayBuilder().setContent(`**${trueIndex + 1}. [${title}](${track.uri || '#'})**`),
               new TextDisplayBuilder().setContent(`*by ${author} | ${duration}*`)
             )
             .setThumbnailAccessory(new ThumbnailBuilder().setURL(track.artworkUrl || config.assets.defaultTrackArtwork))

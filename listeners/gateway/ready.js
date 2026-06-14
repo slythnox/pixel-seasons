@@ -40,14 +40,12 @@ export default {
 		// ── 24/7 voice reconnection ───────────────────────────────────────
 		if (config.features.stay247) {
 			logger.info('247Mode', 'Waiting 10s for Lavalink before initialising 24/7 mode…');
-			const startup247Timer = setTimeout(async () => {
+			setTimeout(async () => {
 				await initialize247Mode(client);
 				const checkTimer = setInterval(() => check247Connections(client), config.player.stay247.checkInterval);
 				checkTimer.unref?.();
 				client._intervals.push(checkTimer);
 			}, 10_000);
-			startup247Timer.unref?.();
-			client._intervals.push(startup247Timer);
 		}
 
 		// ── Rotating presence ─────────────────────────────────────────────
@@ -122,11 +120,9 @@ async function initialize247Mode(client) {
 
 		// Stagger reconnects by 2 s each to avoid flooding Lavalink.
 		for (let i = 0; i < ownedGuilds.length; i++) {
-			const reconnectTimer = setTimeout(() => connect247Guild(client, ownedGuilds[i]).catch(err =>
+			setTimeout(() => connect247Guild(client, ownedGuilds[i]).catch(err =>
 				logger.error('247Mode', `Failed to connect guild ${ownedGuilds[i].id}`, err)
 			), i * 2_000);
-			reconnectTimer.unref?.();
-			client._intervals?.push(reconnectTimer);
 		}
 
 		logger.success('247Mode', '24/7 mode initialisation scheduled');

@@ -10,13 +10,18 @@
  */
 
 import { Command } from '#engine/BaseCommand';
-import { MessageFlags } from 'discord.js';
+import {
+	ContainerBuilder,
+	MessageFlags,
+	SeparatorBuilder,
+	SeparatorSpacingSize,
+	TextDisplayBuilder,
+} from 'discord.js';
 
 import { brand, config } from '#config/config';
 import { db }            from '#store/StoreManager';
 import { Cache }         from '#helpers/InMemoryCache';
 import { logger }        from '#helpers/ConsoleLogger';
-import { buildCard }     from '#helpers/ConsoleUI';
 
 /** Global leaderboard cache — 120-second TTL (result is cross-shard expensive). */
 const globalLbCache = new Cache(120_000);
@@ -101,8 +106,9 @@ class GlobalLeaderboardCommand extends Command {
 		let body;
 
 		if (!rows || rows.length === 0) {
-			body = `No playback history found on the network.\n` +
-				`Use /play to listen to music and earn points.`;
+			body =
+				`No one has earned points yet!\n\n` +
+				`Play music with \`/play\` across any server to start climbing the rankings.`;
 		} else {
 			// Resolve usernames in parallel (bounded by the 10-result LIMIT)
 			const names = await Promise.all(
@@ -110,19 +116,14 @@ class GlobalLeaderboardCommand extends Command {
 			);
 
 			const lines = rows.map((row, i) => {
-				const medal  = (i + 1).toString().padStart(2, '0');
-				const name   = names[i].slice(0, 20).padEnd(20, ' ');
-				const pts    = row.score.toLocaleString().padStart(6, ' ');
-				const tracks = row.tracks_played.toLocaleString().padStart(4, ' ');
-				return `├─ [${medal}] ${name} :: ${pts} Points (${tracks} Songs)`;
+				const medal  = RANK_EMOJI(i);
+				const name   = names[i];
+				const pts    = row.score.toLocaleString();
+				const tracks = row.tracks_played.toLocaleString();
+				return `${medal} **${name}** — ${pts} pts *(${tracks} tracks)*`;
 			});
 
-			body = `\`\`\`\n` +
-				`Global Rankings:\n` +
-				lines.join('\n') + `\n` +
-				`└─ +10 points per song played\n` +
-				`--------------------------------------------------\n` +
-				`\`\`\``;
+			body = lines.join('\n');
 		}
 
 		const totalUsers   = (() => {
@@ -135,14 +136,27 @@ class GlobalLeaderboardCommand extends Command {
 			catch { return '?'; }
 		})();
 
-		body += `\n*Network: ${Number(totalUsers).toLocaleString()} active users | ${Number(totalPlays).toLocaleString()} total songs played • Updates: 2m*`;
+		const content =
+			`**🌐 ${brand.name} — Global Leaderboard**\n` +
+			`*Scores summed across every server • ${Number(totalUsers).toLocaleString()} players • ${Number(totalPlays).toLocaleString()} total tracks*\n\n` +
+			body +
+			`\n\n*+10 pts per track • Updates every 2 minutes*`;
 
-		return buildCard({
-			header: `[📊] Global Leaderboard`,
-			body,
-			thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
-			accent: true,
-		});
+		return new ContainerBuilder()
+			.addTextDisplayComponents(
+				new TextDisplayBuilder().setContent(
+					`ℹ️ **Global Music Leaderboard**`,
+				),
+			)
+			.addSeparatorComponents(
+				new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
+			)
+			.addTextDisplayComponents(
+				new TextDisplayBuilder().setContent(content),
+			)
+			.addSeparatorComponents(
+				new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
+			);
 	}
 }
 

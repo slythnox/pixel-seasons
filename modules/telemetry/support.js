@@ -3,11 +3,16 @@ import {
 	ActionRowBuilder,
 	ButtonBuilder,
 	ButtonStyle,
+	ContainerBuilder,
 	MessageFlags,
+	SectionBuilder,
+	SeparatorBuilder,
+	SeparatorSpacingSize,
+	TextDisplayBuilder,
+	ThumbnailBuilder,
 } from "discord.js";
 import { config, brand } from "#config/config";
 import { logger } from "#helpers/ConsoleLogger";
-import { buildCard, buildErrorCard } from "#helpers/ConsoleUI";
 
 class SupportCommand extends Command {
 	constructor() {
@@ -26,6 +31,8 @@ class SupportCommand extends Command {
 			},
 		});
 	}
+
+
 
 	async execute({ interaction }) {
 		try {
@@ -48,25 +55,46 @@ class SupportCommand extends Command {
 	}
 
 	_createSupportContainer() {
-		const content = `\`\`\`\n` +
-			`Support Status: Active & Online\n` +
-			`Support Server: ${brand.supportServer}\n` +
-			`--------------------------------------------------\n` +
-			`How we can help:\n` +
-			`├─ Troubleshooting audio & connection issues\n` +
-			`├─ Resolving premium subscription issues\n` +
-			`├─ Feature requests & feedback submission\n` +
-			`├─ Help with bot command usage\n` +
-			`└─ Direct assistance from developers\n` +
-			`--------------------------------------------------\n` +
-			`\`\`\``;
+		const container = new ContainerBuilder();
 
-		const container = buildCard({
-			header: `[⭐] Get Support`,
-			body: content,
-			thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
-			accent: true,
-		});
+		container.addTextDisplayComponents(
+			new TextDisplayBuilder().setContent(`ℹ️ **Support & Help**`)
+		);
+
+		container.addSeparatorComponents(
+			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
+		);
+
+		const content = `**Need help with ${brand.name}?**\n\n` +
+
+			`**✅ Get Support For:**\n` +
+			`├─ Music playback issues\n` +
+			`├─ Command usage and setup\n` +
+			`├─ Bot permissions and configuration\n` +
+			`├─ Feature requests and suggestions\n` +
+			`├─ Bug reports and technical issues\n` +
+			`└─ Premium features and subscriptions\n\n` +
+			`**📁 Support Resources:**\n` +
+			`├─ Active community helpers\n` +
+			`├─ Comprehensive documentation\n` +
+			`├─ Frequently asked questions\n` +
+			`└─ Direct developer assistance\n\n` +
+			`**➕ How to Get Help:**\n` +
+			`├─ Join our support server\n` +
+			`├─ Create a support ticket\n` +
+			`├─ Browse existing solutions\n` +
+			`└─ Ask in community channels\n\n` +
+			`*Join our support server for fast assistance!*`;
+
+		const section = new SectionBuilder()
+			.addTextDisplayComponents(new TextDisplayBuilder().setContent(content))
+			.setThumbnailAccessory(new ThumbnailBuilder().setURL(config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork));
+
+		container.addSectionComponents(section);
+
+		container.addSeparatorComponents(
+			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
+		);
 
 		const buttonRow = new ActionRowBuilder().addComponents(
 			new ButtonBuilder()
@@ -77,11 +105,32 @@ class SupportCommand extends Command {
 		);
 
 		container.addActionRowComponents(buttonRow);
+
 		return container;
 	}
 
 	_createErrorContainer(message) {
-		return buildErrorCard(message);
+		const container = new ContainerBuilder();
+
+		container.addTextDisplayComponents(
+			new TextDisplayBuilder().setContent(`❌ **Error**`)
+		);
+
+		container.addSeparatorComponents(
+			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
+		);
+
+		const section = new SectionBuilder()
+			.addTextDisplayComponents(new TextDisplayBuilder().setContent(message))
+			.setThumbnailAccessory(new ThumbnailBuilder().setURL(config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork));
+
+		container.addSectionComponents(section);
+
+		container.addSeparatorComponents(
+			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
+		);
+
+		return container;
 	}
 }
 

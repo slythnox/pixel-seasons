@@ -12,12 +12,17 @@ import {
 	ActionRowBuilder,
 	ButtonBuilder,
 	ButtonStyle,
+	ContainerBuilder,
 	MessageFlags,
+	SectionBuilder,
+	SeparatorBuilder,
+	SeparatorSpacingSize,
+	TextDisplayBuilder,
+	ThumbnailBuilder,
 } from 'discord.js';
 
 import { brand, config } from '#config/config';
 import { logger } from '#helpers/ConsoleLogger';
-import { buildCard } from '#helpers/ConsoleUI';
 
 class AboutCommand extends Command {
 	constructor() {
@@ -58,7 +63,7 @@ class AboutCommand extends Command {
 
 	/**
 	 * @param {import('#engine/NapsterClient').NapsterClient} client
-	 * @returns {import('discord.js').ContainerBuilder}
+	 * @returns {ContainerBuilder}
 	 */
 	_buildAboutContainer(client) {
 		// ── Live stats ─────────────────────────────────────────────────────────
@@ -73,33 +78,37 @@ class AboutCommand extends Command {
 			? `${Date.now() - lavalinkNode.stats.lastMessage}ms`
 			: '—';
 
-		const content = `\`\`\`\n` +
-			`Bot Name    : ${brand.name}\n` +
-			`Version     : ${brand.version}\n` +
-			`Core Engine : Lavalink Active\n` +
-			`--------------------------------------------------\n` +
-			`Live Statistics:\n` +
-			`├─ Servers: ${guildCount.toLocaleString()}\n` +
-			`├─ Shard: #${shardId}\n` +
-			`├─ API Latency: ${latencyMs}ms\n` +
-			`├─ Node Latency: ${nodeMs}\n` +
-			`├─ Uptime: ${uptimeStr}\n` +
-			`└─ Memory: ${memUsageMB} MB\n` +
-			`--------------------------------------------------\n` +
-			`Features:\n` +
-			`├─ Spotify, YouTube & SoundCloud parsing\n` +
-			`├─ Low-latency music streaming\n` +
-			`├─ Advanced queue & playlist controls\n` +
-			`└─ Equalizer presets & audio filters\n` +
-			`--------------------------------------------------\n` +
-			`\`\`\``;
+		// ── Body copy ──────────────────────────────────────────────────────────
+		const intro =
+			`### 🎧 ${brand.name}\n` +
+			`*A high-performance Discord music bot powered by Lavalink.*\n\n`;
 
-		const container = buildCard({
-			header: `[⭐] About ${brand.name}`,
-			body: content,
-			thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
-			accent: true,
-		});
+		const features =
+			`**✨ Features**\n` +
+			`├─ 🎵 Spotify, YouTube & SoundCloud\n` +
+			`├─ 📋 Advanced queue controls\n` +
+			`├─ 🎚️  EQ filters & audio presets\n` +
+			`├─ 🔁 Loop, shuffle & autoplay\n` +
+			`└─ ✨ ${brand.premiumTier} — extra power for serious listeners\n\n`;
+
+		const stats =
+			`**📊 Live Stats**\n` +
+			`├─ **Servers:** ${guildCount.toLocaleString()}\n` +
+			`├─ **Shard:** #${shardId}\n` +
+			`├─ **API Latency:** ${latencyMs}ms\n` +
+			`├─ **Node Latency:** ${nodeMs}\n` +
+			`├─ **Uptime:** ${uptimeStr}\n` +
+			`└─ **Memory:** ${memUsageMB} MB\n`;
+
+		const section = new SectionBuilder()
+			.addTextDisplayComponents(
+				new TextDisplayBuilder().setContent(intro + features + stats),
+			)
+			.setThumbnailAccessory(
+				new ThumbnailBuilder().setURL(
+					config.assets?.defaultThumbnail ?? config.assets?.defaultTrackArtwork,
+				),
+			);
 
 		// ── Buttons ────────────────────────────────────────────────────────────
 		const buttons = new ActionRowBuilder().addComponents(
@@ -120,8 +129,20 @@ class AboutCommand extends Command {
 				.setEmoji('✨'),
 		);
 
-		container.addActionRowComponents(buttons);
-		return container;
+		return new ContainerBuilder()
+			.addTextDisplayComponents(
+				new TextDisplayBuilder().setContent(
+					`ℹ️ **About ${brand.name}**`,
+				),
+			)
+			.addSeparatorComponents(
+				new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
+			)
+			.addSectionComponents(section)
+			.addSeparatorComponents(
+				new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
+			)
+			.addActionRowComponents(buttons);
 	}
 
 	/** @param {number} ms */

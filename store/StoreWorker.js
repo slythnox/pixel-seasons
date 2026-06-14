@@ -22,11 +22,7 @@
 import { parentPort } from 'worker_threads';
 import BetterSQLite3  from 'better-sqlite3';
 
-if (!parentPort) {
-	throw new Error('StoreWorker must be run as a worker thread.');
-}
-
-/** @type {import('better-sqlite3').Database|null} */
+/** @type {import('better-sqlite3').SqliteStore|null} */
 let db = null;
 
 /** Cache of prepared statement objects to avoid re-parsing on every call. */
@@ -49,24 +45,10 @@ parentPort.on('message', (msg) => {
 	// ── Init op: open the database connection ─────────────────────────────
 	if (op === 'init') {
 		try {
-			stmtCache.clear();
-			db?.close();
 			db = new BetterSQLite3(dbPath, { fileMustExist: false });
 			if (pragmas && Array.isArray(pragmas)) {
 				for (const pragma of pragmas) db.pragma(pragma);
 			}
-			parentPort.postMessage({ id, result: true });
-		} catch (err) {
-			parentPort.postMessage({ id, error: err.message });
-		}
-		return;
-	}
-
-	if (op === 'close') {
-		try {
-			stmtCache.clear();
-			db?.close();
-			db = null;
 			parentPort.postMessage({ id, result: true });
 		} catch (err) {
 			parentPort.postMessage({ id, error: err.message });

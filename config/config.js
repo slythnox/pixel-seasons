@@ -17,7 +17,7 @@ export const brand = {
   /** Support server invite URL. */
   supportServer: process.env.SUPPORT_SERVER_URL || 'https://discord.gg/your-server',
   /** GitHub URL for source / links. */
-  github: process.env.GITHUB_URL || 'https://github.com/slythnox/Napster-Music',
+  github: process.env.GITHUB_URL || 'https://github.com/your-repo/napster-music',
 };
 
 const getEnvUrl = (key, fallback) => {
@@ -132,7 +132,11 @@ export const config = {
   },
 
   // Default image assets for embeds
-  assets: {},
+  assets: {
+    defaultTrackArtwork: getEnvUrl('DEFAULT_TRACK_ARTWORK', 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=512&q=80'),
+    defaultThumbnail:    getEnvUrl('DEFAULT_THUMBNAIL', 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=512&q=80'),
+    helpThumbnail:       getEnvUrl('HELP_THUMBNAIL', 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=512&q=80'),
+  },
 
   // Spotify API credentials
   spotify: {

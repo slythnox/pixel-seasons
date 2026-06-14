@@ -33,6 +33,16 @@ function telemetryHeader(header) {
 	// Emojis mapping or stripping if we want clean tech look
 	h = h.replace(/✅/g, '[✔]').replace(/❌/g, '[✘]').replace(/⏳/g, '[⏳]').replace(/💎/g, '[💎]');
 	
+	// Term translations
+	h = h.replace(/Added to Queue/gi, 'TRACK_REGISTERED');
+	h = h.replace(/Now Playing/gi, 'ACTIVE_AUDIO_STREAM');
+	h = h.replace(/Playing Playlist/gi, 'ACTIVE_PLAYLIST_STREAM');
+	h = h.replace(/Queued Playlist/gi, 'PLAYLIST_REGISTERED');
+	h = h.replace(/Playing/gi, 'ACTIVE_AUDIO_STREAM');
+	h = h.replace(/Queued/gi, 'TRACK_REGISTERED');
+	h = h.replace(/Music Player/gi, 'AUDIO CONTROL SUBSYSTEM');
+	h = h.replace(/Queue/gi, 'PLAYBACK_BUFFER');
+	
 	return h;
 }
 
@@ -56,13 +66,14 @@ export function buildCard({ header, body, thumbnail, accent = false }) {
 		new TextDisplayBuilder().setContent(telemetryHeader(header)),
 	);
 
-	if (body) {
+	if (body || thumbnail) {
 		container.addSeparatorComponents(
 			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small),
 		);
 
-		const section = new SectionBuilder()
-			.addTextDisplayComponents(new TextDisplayBuilder().setContent(body));
+		const section = new SectionBuilder();
+		if (body)      section.addTextDisplayComponents(new TextDisplayBuilder().setContent(body));
+		if (thumbnail) section.setThumbnailAccessory(new ThumbnailBuilder().setURL(thumbnail));
 
 		container.addSectionComponents(section);
 	}
@@ -78,7 +89,7 @@ export function buildCard({ header, body, thumbnail, accent = false }) {
  * @returns {ContainerBuilder}
  */
 export function buildSuccessCard(message) {
-	return buildCard({ header: `[✔] ${message}` });
+	return buildCard({ header: `[✔ STATUS_OK] ${message}` });
 }
 
 /**
@@ -87,7 +98,7 @@ export function buildSuccessCard(message) {
  * @returns {ContainerBuilder}
  */
 export function buildErrorCard(message) {
-	return buildCard({ header: `[✘] ${message}` });
+	return buildCard({ header: `[✘ SECURE_FAIL] ${message}` });
 }
 
 /**
@@ -96,7 +107,7 @@ export function buildErrorCard(message) {
  * @returns {ContainerBuilder}
  */
 export function buildLoadingCard(message) {
-	return buildCard({ header: `[⏳] ${message}` });
+	return buildCard({ header: `[⏳ INITIALIZING] ${message}` });
 }
 
 /**
@@ -106,27 +117,17 @@ export function buildLoadingCard(message) {
  */
 export function buildPremiumCard(featureHint) {
 	const body = featureHint
-		? `${featureHint}\n-# Upgrade to **${brand.premiumTier}** to unlock this feature.`
-		: `-# Upgrade to **${brand.premiumTier}** to unlock this feature.`;
+		? `${featureHint}\n-# Upgrade to **${brand.premiumTier}** to unlock this telemetry module.`
+		: `-# Upgrade to **${brand.premiumTier}** to unlock this telemetry module.`;
 
 	return buildCard({
-		header: `[💎] Premium Required`,
+		header: `[💎 TIER_RESTRICTION] **${brand.premiumTier.toUpperCase()} REQUIRED**`,
 		body,
 		accent: true,
 	});
 }
 
-const isYoutube = (url) => {
-	if (!url) return false;
-	const lower = url.toLowerCase();
-	return lower.includes('youtube.com') || lower.includes('youtu.be');
-};
-
-export function formatTrackLink(title, uri) {
-	if (!uri) return title;
-	if (isYoutube(uri)) return title;
-	return `[${title}](${uri})`;
-}
+// ─── Track card ───────────────────────────────────────────────────────────────
 
 /**
  * Compact track card — used for queue confirmations, skip feedback, etc.
@@ -145,20 +146,16 @@ export function buildTrackCard({ header, track, subtext, accent = false }) {
 	const uri     = track.info.uri     || 'https://discord.com';
 
 	let formattedBody = `\`\`\`\n` +
-		`ID       : ${track.info.identifier || 'Unknown'}\n` +
-		`Title    : ${title.slice(0, 40)}\n` +
-		`Artist   : ${artist.slice(0, 40)}\n` +
-		`Duration : ${formatTime(track.info.duration)}\n`;
+		`REG_ID   : ${track.info.identifier || 'UNKNOWN'}\n` +
+		`TITLE    : ${title.slice(0, 40)}\n` +
+		`AUTHOR   : ${artist.slice(0, 40)}\n` +
+		`DURATION : ${formatTime(track.info.duration)}\n`;
 	
 	if (subtext) {
-		formattedBody += `Info     : ${subtext}\n`;
+		formattedBody += `META     : ${subtext}\n`;
 	}
 	
-	formattedBody += `\`\`\``;
-
-	if (!isYoutube(uri)) {
-		formattedBody += `\n[Source Link](${uri})`;
-	}
+	formattedBody += `\`\`\`\n[SOURCE_LINK](${uri})`;
 
 	return buildCard({ header, body: formattedBody, thumbnail: artwork, accent });
 }
@@ -186,33 +183,30 @@ export function buildNowPlayingCard(track, requester) {
 	const artist  = track.info.author  || 'Unknown Artist';
 	const artwork = track.info.artworkUrl;
 	const uri     = track.info.uri     || 'https://discord.com';
-	const who     = requester?.username ?? 'Autoplay';
+	const who     = requester?.username ?? 'AUTOPLAY';
 
 	const container = new ContainerBuilder().setAccentColor(NAPSTER_CYAN);
 
-	let monitorText =
+	const monitorText =
 		`\`\`\`\n` +
-		`[Now Playing]\n` +
+		`[NAPSTER SYSTEMS // ACTIVE_AUDIO_STREAM]\n` +
 		`--------------------------------------------------\n` +
-		`Title        : ${title.slice(0, 40)}\n` +
-		`Artist       : ${artist.slice(0, 40)}\n` +
-		`Requested By : ${who}\n` +
-		`Source       : ${track.info.sourceName || 'Unknown'}\n` +
+		`STATUS   : OPERATIONAL | PORT: 2333 | SECURE: YES\n` +
+		`TITLE    : ${title.slice(0, 40)}\n` +
+		`ARTIST   : ${artist.slice(0, 40)}\n` +
+		`OPERATOR : ${who.toUpperCase()}\n` +
+		`SOURCE   : ${track.info.sourceName?.toUpperCase() || 'UNKNOWN'}\n` +
 		`--------------------------------------------------\n` +
-		`\`\`\``;
-
-	if (isYoutube(uri)) {
-		monitorText += `### ${title}`;
-	} else {
-		monitorText += `### [${title}](${uri})`;
-	}
+		`\`\`\`` +
+		`### [${title}](${uri})`;
 
 	// ── Track section ────────────────────────────────────────────────────────
 	container.addSectionComponents(
 		new SectionBuilder()
 			.addTextDisplayComponents(
 				new TextDisplayBuilder().setContent(monitorText),
-			),
+			)
+			.setThumbnailAccessory(new ThumbnailBuilder().setURL(artwork)),
 	);
 
 	container.addSeparatorComponents(new SeparatorBuilder());
@@ -222,12 +216,12 @@ export function buildNowPlayingCard(track, requester) {
 		new ActionRowBuilder().addComponents(
 			new StringSelectMenuBuilder()
 				.setCustomId('telemetry.controls_select')
-				.setPlaceholder('Audio Settings & Controls')
+				.setPlaceholder('[AUDIO CONTROL SUBSYSTEM - SETTINGS]')
 				.addOptions([
-					{ label: 'Shuffle Queue',            description: 'Randomize upcoming tracks',  value: 'shuffle'     },
+					{ label: 'Shuffle Playback Buffer',  description: 'Randomize upcoming tracks',  value: 'shuffle'     },
 					{ label: 'Loop: Off',                description: 'No repeat',                  value: 'loop_off'    },
 					{ label: 'Loop: Track',              description: 'Repeat current track',       value: 'loop_track'  },
-					{ label: 'Loop: Queue',              description: 'Repeat entire queue',        value: 'loop_queue'  },
+					{ label: 'Loop: Playback Buffer',    description: 'Repeat entire queue',        value: 'loop_queue'  },
 					{ label: 'Volume −20%',              description: 'Decrease volume by 20%',     value: 'volume_down' },
 					{ label: 'Volume +20%',              description: 'Increase volume by 20%',     value: 'volume_up'   },
 				]),

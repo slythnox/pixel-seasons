@@ -15,7 +15,6 @@ import {
 import { config } from '#config/config';
 import { Command } from '#engine/BaseCommand';
 import { logger } from '#helpers/ConsoleLogger';
-import { formatTrackLink } from '#helpers/ConsoleUI';
 
 class RemoveCommand extends Command {
   constructor() {
@@ -100,7 +99,7 @@ class RemoveCommand extends Command {
 
     const content = `**Successfully removed track from queue**\n\n` +
       `**🎵 Removed Track**\n` +
-      `├─ **${formatTrackLink(track.info.title, track.info.uri)}**\n` +
+      `├─ **[${track.info.title}](${track.info.uri || '#'})**\n` +
       `├─ Artist: ${track.info.author || 'Unknown'}\n` +
       `├─ Was at position: ${position}\n` +
       `└─ Duration: ${this._formatDuration(track.info.length)}\n\n` +

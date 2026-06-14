@@ -9,12 +9,11 @@
  * - All core data proxy methods preserved.
  */
 
-import { Guild }   from '#store/schema/GuildSchema';
-import { User }    from '#store/schema/UserSchema';
-import { Premium } from '#store/schema/PremiumSchema';
+import { Guild }   from '#store/schema/Guild';
+import { User }    from '#store/schema/User';
+import { Premium } from '#store/schema/Premium';
 import { Scores }  from '#store/schema/ScoresSchema';
 import { logger }  from '#helpers/ConsoleLogger';
-import { invalidatePremiumCache } from '#helpers/GuardCaches';
 
 export class StoreManager {
 	constructor() {
@@ -79,25 +78,25 @@ export class StoreManager {
 
 	grantUserPremium(userId, grantedBy, expiresAt = null, reason = 'Premium granted') {
 		const res = this.premium.grantUserPremium(userId, grantedBy, expiresAt, reason);
-		invalidatePremiumCache(userId);
+		import('#helpers/RequestGuards').then(m => m.invalidatePremiumCache(userId)).catch(() => {});
 		return res;
 	}
 
 	grantGuildPremium(guildId, grantedBy, expiresAt = null, reason = 'Premium granted') {
 		const res = this.premium.grantGuildPremium(guildId, grantedBy, expiresAt, reason);
-		invalidatePremiumCache(null, guildId);
+		import('#helpers/RequestGuards').then(m => m.invalidatePremiumCache(null, guildId)).catch(() => {});
 		return res;
 	}
 
 	revokeUserPremium(userId) {
 		const res = this.premium.revokeUserPremium(userId);
-		invalidatePremiumCache(userId);
+		import('#helpers/RequestGuards').then(m => m.invalidatePremiumCache(userId)).catch(() => {});
 		return res;
 	}
 
 	revokeGuildPremium(guildId) {
 		const res = this.premium.revokeGuildPremium(guildId);
-		invalidatePremiumCache(null, guildId);
+		import('#helpers/RequestGuards').then(m => m.invalidatePremiumCache(null, guildId)).catch(() => {});
 		return res;
 	}
 }

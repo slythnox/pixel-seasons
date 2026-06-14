@@ -17,7 +17,7 @@ import { PlaybackController } from '#controllers/PlaybackController';
 import { db }            from '#store/StoreManager';
 import { config }        from '#config/config';
 import { logger }        from '#helpers/ConsoleLogger';
-import { buildErrorCard, NAPSTER_CYAN, formatTrackLink } from '#helpers/ConsoleUI';
+import { buildErrorCard, NAPSTER_CYAN } from '#helpers/ConsoleUI';
 import { formatTrackDuration } from '#helpers/StringFormatters';
 
 const TRACKS_PER_PAGE = 5;
@@ -83,7 +83,7 @@ class QueueCommand extends Command {
 				.addTextDisplayComponents(
 					new TextDisplayBuilder().setContent(`🎵 **Now Playing**`),
 					new TextDisplayBuilder().setContent(
-						`### ${formatTrackLink(current.info.title, current.info.uri)}\n` +
+						`### [${current.info.title}](${current.info.uri || 'https://discord.com'})\n` +
 						`-# by **${current.info.author || 'Unknown'}** · ${formatTrackDuration(current.info.duration)}`,
 					),
 				)
@@ -120,7 +120,7 @@ class QueueCommand extends Command {
 					new SectionBuilder()
 						.addTextDisplayComponents(
 							new TextDisplayBuilder().setContent(
-								`**${pos}.** ${formatTrackLink(track.info.title, track.info.uri)}`,
+								`**${pos}.** [${track.info.title}](${track.info.uri || 'https://discord.com'})`,
 							),
 							new TextDisplayBuilder().setContent(
 								`-# ${track.requester?.username || 'Unknown'} · ${formatTrackDuration(track.info.duration)}`,

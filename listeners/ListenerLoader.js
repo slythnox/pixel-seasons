@@ -3,9 +3,9 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { logger } from '#helpers/ConsoleLogger';
 
-import DiscordHandler from './DiscordGateway.js';
-import NodeHandler    from './LavalinkNodeGateway.js';
-import PlayerHandler  from './LavalinkPlayerGateway.js';
+import DiscordHandler from './DiscordHandler.js';
+import NodeHandler    from './NodeHandler.js';
+import PlayerHandler  from './PlayerHandler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -40,12 +40,12 @@ export class ListenerLoader {
 	}
 
 	async loadHandlers() {
-		this.handlers.set('gateway', new DiscordHandler(this.client));
-		this.handlers.set('lavalinkNode', new NodeHandler(this.client));
-		this.handlers.set('lavalinkPlayer', new PlayerHandler(this.client));
+		this.handlers.set('discord', new DiscordHandler(this.client));
+		this.handlers.set('node', new NodeHandler(this.client));
+		this.handlers.set('player', new PlayerHandler(this.client));
 		logger.info(
 			'ListenerLoader',
-			'Loaded event handlers: gateway, lavalinkNode, lavalinkPlayer',
+			'Loaded event handlers: discord, node, player',
 		);
 	}
 
@@ -114,13 +114,7 @@ export class ListenerLoader {
 	async loadEventFile(filePath, eventType) {
 		try {
 			const module = await import(`file://${filePath}`);
-			if (!module?.default) {
-				logger.debug(
-					'ListenerLoader',
-					`Skipped ${path.basename(filePath)} — no default export`,
-				);
-				return;
-			}
+			if (!module?.default) return;
 
 			const event = module.default;
 			const handler = this.handlers.get(eventType);

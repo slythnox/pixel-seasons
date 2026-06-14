@@ -3,11 +3,16 @@ import {
 	ActionRowBuilder,
 	ButtonBuilder,
 	ButtonStyle,
+	ContainerBuilder,
 	MessageFlags,
+	SectionBuilder,
+	SeparatorBuilder,
+	SeparatorSpacingSize,
+	TextDisplayBuilder,
+	ThumbnailBuilder,
 } from "discord.js";
 import { config, brand } from "#config/config";
 import { logger } from "#helpers/ConsoleLogger";
-import { buildCard, buildErrorCard } from "#helpers/ConsoleUI";
 
 class InviteCommand extends Command {
 	constructor() {
@@ -26,6 +31,8 @@ class InviteCommand extends Command {
 			},
 		});
 	}
+
+
 
 	async execute({ client, interaction }) {
 		try {
@@ -48,27 +55,44 @@ class InviteCommand extends Command {
 	}
 
 	_createInviteContainer(client) {
+		const container = new ContainerBuilder();
+
+		container.addTextDisplayComponents(
+			new TextDisplayBuilder().setContent(`➕ **Invite ${brand.name}**`)
+
+		);
+
+		container.addSeparatorComponents(
+			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
+		);
+
 		const inviteLink = `https://discord.com/api/oauth2/authorize?client_id=${client.user.id}&permissions=8&scope=bot%20applications.commands`;
 
-		const content = `\`\`\`\n` +
-			`Bot ID    : ${client.user.id}\n` +
-			`Permissions: Administrator\n` +
-			`Scopes     : bot, applications.commands\n` +
-			`--------------------------------------------------\n` +
-			`Features:\n` +
-			`├─ High-quality audio streaming\n` +
-			`├─ Seamless queue management\n` +
-			`├─ Spotify and YouTube support\n` +
-			`└─ 24/7 music playback availability\n` +
-			`--------------------------------------------------\n` +
-			`\`\`\``;
+		const content = `**Add ${brand.name} to your server!**\n\n` +
 
-		const container = buildCard({
-			header: `[💎] Invite Napster Music`,
-			body: content,
-			thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
-			accent: true,
-		});
+			`**✅ Features:**\n` +
+			`├─ High-quality music streaming\n` +
+			`├─ Advanced queue management\n` +
+			`├─ Multiple audio sources support\n` +
+			`└─ 24/7 music playback\n\n` +
+			`**ℹ️ Required Permissions:**\n` +
+			`├─ Connect to voice channels\n` +
+			`├─ Speak in voice channels\n` +
+			`├─ Send messages and embeds\n` +
+			`├─ Use external emojis\n` +
+			`└─ Manage messages for queue control\n\n` +
+			`*Click the button below to add ${brand.name} to your server!*`;
+
+
+		const section = new SectionBuilder()
+			.addTextDisplayComponents(new TextDisplayBuilder().setContent(content))
+			.setThumbnailAccessory(new ThumbnailBuilder().setURL(config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork));
+
+		container.addSectionComponents(section);
+
+		container.addSeparatorComponents(
+			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
+		);
 
 		const buttonRow = new ActionRowBuilder().addComponents(
 			new ButtonBuilder()
@@ -79,11 +103,32 @@ class InviteCommand extends Command {
 		);
 
 		container.addActionRowComponents(buttonRow);
+
 		return container;
 	}
 
 	_createErrorContainer(message) {
-		return buildErrorCard(message);
+		const container = new ContainerBuilder();
+
+		container.addTextDisplayComponents(
+			new TextDisplayBuilder().setContent(`❌ **Error**`)
+		);
+
+		container.addSeparatorComponents(
+			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
+		);
+
+		const section = new SectionBuilder()
+			.addTextDisplayComponents(new TextDisplayBuilder().setContent(message))
+			.setThumbnailAccessory(new ThumbnailBuilder().setURL(config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork));
+
+		container.addSectionComponents(section);
+
+		container.addSeparatorComponents(
+			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
+		);
+
+		return container;
 	}
 }
 

@@ -25,13 +25,9 @@ import fs            from 'node:fs';
 import path          from 'node:path';
 import { fileURLToPath } from 'url';
 import { logger }    from '#helpers/ConsoleLogger';
-import { metrics }   from '#helpers/Metrics';
 
-const __dirname         = path.dirname(fileURLToPath(import.meta.url));
-const WORKER_PATH       = path.join(__dirname, 'StoreWorker.js');
-
-/** Maximum time (ms) to wait for a worker-thread response before rejecting. */
-const WORKER_TIMEOUT_MS = 30_000;
+const __dirname     = path.dirname(fileURLToPath(import.meta.url));
+const WORKER_PATH   = path.join(__dirname, 'StoreWorker.js');
 
 export class SqliteStore {
 	constructor(dbPath) {
@@ -64,8 +60,6 @@ export class SqliteStore {
 		this._worker       = null;
 		/** @type {boolean} Whether the worker has received the init message. */
 		this._workerReady  = false;
-		/** @type {Promise<Worker>|null} In-flight worker initialisation. */
-		this._workerInitPromise = null;
 		/** @type {Map<number, {resolve: Function, reject: Function}>} */
 		this._pending      = new Map();
 		/** @type {number} Auto-incrementing request ID. */
@@ -75,51 +69,27 @@ export class SqliteStore {
 	// ─── Synchronous API (unchanged) ──────────────────────────────────────
 
 	exec(sql, params = []) {
-		const start = Date.now();
 		try {
-			const res = this.db.prepare(sql).run(params);
-			const duration = Date.now() - start;
-			metrics.increment('db_operation_total', { op: 'exec', async: 'false' });
-			metrics.recordLatency('db_operation_duration_ms', duration, { op: 'exec', async: 'false' });
-			return res;
+			return this.db.prepare(sql).run(params);
 		} catch (error) {
-			const duration = Date.now() - start;
-			metrics.increment('db_operation_error_total', { op: 'exec', async: 'false' });
-			metrics.recordLatency('db_operation_duration_ms', duration, { op: 'exec', async: 'false' });
 			logger.error('SqliteStore', `Failed to execute SQL: ${sql}`, error);
 			throw error;
 		}
 	}
 
 	get(sql, params = []) {
-		const start = Date.now();
 		try {
-			const res = this.db.prepare(sql).get(params);
-			const duration = Date.now() - start;
-			metrics.increment('db_operation_total', { op: 'get', async: 'false' });
-			metrics.recordLatency('db_operation_duration_ms', duration, { op: 'get', async: 'false' });
-			return res;
+			return this.db.prepare(sql).get(params);
 		} catch (error) {
-			const duration = Date.now() - start;
-			metrics.increment('db_operation_error_total', { op: 'get', async: 'false' });
-			metrics.recordLatency('db_operation_duration_ms', duration, { op: 'get', async: 'false' });
 			logger.error('SqliteStore', `Failed to get row: ${sql}`, error);
 			throw error;
 		}
 	}
 
 	all(sql, params = []) {
-		const start = Date.now();
 		try {
-			const res = this.db.prepare(sql).all(params);
-			const duration = Date.now() - start;
-			metrics.increment('db_operation_total', { op: 'all', async: 'false' });
-			metrics.recordLatency('db_operation_duration_ms', duration, { op: 'all', async: 'false' });
-			return res;
+			return this.db.prepare(sql).all(params);
 		} catch (error) {
-			const duration = Date.now() - start;
-			metrics.increment('db_operation_error_total', { op: 'all', async: 'false' });
-			metrics.recordLatency('db_operation_duration_ms', duration, { op: 'all', async: 'false' });
 			logger.error('SqliteStore', `Failed to get all rows: ${sql}`, error);
 			throw error;
 		}
@@ -148,9 +118,8 @@ export class SqliteStore {
 	 */
 	async _ensureWorker() {
 		if (this._worker && this._workerReady) return this._worker;
-		if (this._workerInitPromise) return this._workerInitPromise;
 
-		this._workerInitPromise = new Promise((resolve, reject) => {
+		return new Promise((resolve, reject) => {
 			const worker = new Worker(WORKER_PATH);
 			this._worker = worker;
 
@@ -158,11 +127,9 @@ export class SqliteStore {
 				// First message is always the init response.
 				if (!this._workerReady) {
 					if (msg.error) {
-						this._workerInitPromise = null;
 						reject(new Error(`Worker init failed: ${msg.error}`));
 					} else {
 						this._workerReady = true;
-						this._workerInitPromise = null;
 						resolve(worker);
 					}
 					return;
@@ -187,20 +154,14 @@ export class SqliteStore {
 				this._pending.clear();
 				this._workerReady = false;
 				this._worker      = null;
-				this._workerInitPromise = null;
-				reject(err);
 			});
 
 			worker.on('exit', (code) => {
 				if (code !== 0) {
 					logger.warn('SqliteStore', `Worker exited with code ${code}`);
 				}
-				const error = new Error(`SQLite worker exited with code ${code}`);
-				for (const [, p] of this._pending) p.reject(error);
-				this._pending.clear();
 				this._workerReady = false;
 				this._worker      = null;
-				this._workerInitPromise = null;
 			});
 
 			// Send the init message with the DB path and required pragmas.
@@ -211,8 +172,6 @@ export class SqliteStore {
 				pragmas: ['journal_mode = WAL', 'synchronous = NORMAL'],
 			});
 		});
-
-		return this._workerInitPromise;
 	}
 
 	/**
@@ -220,45 +179,11 @@ export class SqliteStore {
 	 * @private
 	 */
 	async _workerRequest(op, sql, params = []) {
-		const start = Date.now();
 		const worker = await this._ensureWorker();
 		const id     = this._nextId++;
 
 		return new Promise((resolve, reject) => {
-			// Hard-limit timeout: if the worker thread stalls, reject promptly
-			// rather than hanging forever.  A stuck worker is diagnosed via the
-			// warning log and the caller's try/catch handles the rejection.
-			const timer = setTimeout(() => {
-				if (this._pending.has(id)) {
-					this._pending.delete(id);
-					logger.warn(
-						'SqliteStore',
-						`Worker request timed out after ${WORKER_TIMEOUT_MS}ms (op=${op}, id=${id})`,
-					);
-					const duration = Date.now() - start;
-					metrics.increment('db_operation_error_total', { op, async: 'true' });
-					metrics.recordLatency('db_operation_duration_ms', duration, { op, async: 'true' });
-					reject(new Error(`SqliteStore worker timeout after ${WORKER_TIMEOUT_MS}ms (op=${op})`));
-				}
-			}, WORKER_TIMEOUT_MS);
-			timer.unref?.();
-
-			this._pending.set(id, {
-				resolve: (value) => {
-					clearTimeout(timer);
-					const duration = Date.now() - start;
-					metrics.increment('db_operation_total', { op, async: 'true' });
-					metrics.recordLatency('db_operation_duration_ms', duration, { op, async: 'true' });
-					resolve(value);
-				},
-				reject:  (err)   => {
-					clearTimeout(timer);
-					const duration = Date.now() - start;
-					metrics.increment('db_operation_error_total', { op, async: 'true' });
-					metrics.recordLatency('db_operation_duration_ms', duration, { op, async: 'true' });
-					reject(err);
-				},
-			});
+			this._pending.set(id, { resolve, reject });
 			worker.postMessage({ id, op, sql, params });
 		});
 	}
@@ -302,7 +227,6 @@ export class SqliteStore {
 				this._worker.terminate().catch(() => {});
 				this._worker      = null;
 				this._workerReady = false;
-				this._workerInitPromise = null;
 			}
 
 			this.db.close();

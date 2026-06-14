@@ -1,8 +1,15 @@
 import { Command } from "#engine/BaseCommand";
-import { MessageFlags } from "discord.js";
+import {
+	ContainerBuilder,
+	MessageFlags,
+	SectionBuilder,
+	SeparatorBuilder,
+	SeparatorSpacingSize,
+	TextDisplayBuilder,
+	ThumbnailBuilder,
+} from "discord.js";
 import { config, brand } from "#config/config";
 import { logger } from "#helpers/ConsoleLogger";
-import { buildCard, buildErrorCard } from "#helpers/ConsoleUI";
 
 class ReportCommand extends Command {
 	constructor() {
@@ -29,6 +36,8 @@ class ReportCommand extends Command {
 			},
 		});
 	}
+
+
 
 	async execute({ client, interaction }) {
 		try {
@@ -83,49 +92,105 @@ class ReportCommand extends Command {
 	}
 
 	_createSuccessContainer() {
-		const content = `\`\`\`\n` +
-			`Status      : Submitted Successfully\n` +
-			`Recipient   : Development Team\n` +
-			`--------------------------------------------------\n` +
-			`Thank you for reporting this issue!\n\n` +
-			`Next Steps:\n` +
-			`├─ Developers will review your report\n` +
-			`├─ Replicating the issue to identify the cause\n` +
-			`├─ Scheduling a fix for the next update\n` +
-			`└─ Estimated resolution within 24-48 hours\n` +
-			`--------------------------------------------------\n` +
-			`\`\`\``;
+		const container = new ContainerBuilder();
 
-		return buildCard({
-			header: `[✔] Bug Report Submitted`,
-			body: content,
-			thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
-			accent: true,
-		});
+		container.addTextDisplayComponents(
+			new TextDisplayBuilder().setContent(`✅ **Report Sent**`)
+		);
+
+		container.addSeparatorComponents(
+			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
+		);
+
+		const content = `**Thank you for reporting this issue!**\n\n` +
+			`Your bug report has been successfully sent to our development team. We take all reports seriously and will investigate the issue as soon as possible.\n\n` +
+			`**ℹ️ What happens next:**\n` +
+			`├─ Our team will review the report\n` +
+			`├─ We'll attempt to reproduce the issue\n` +
+			`├─ A fix will be developed and tested\n` +
+			`└─ The fix will be deployed in the next update\n\n` +
+			`**➕ Priority:** Bug reports receive high priority attention and are typically resolved within 24-48 hours.\n\n` +
+			`*Thank you for helping us improve ${brand.name}'s stability!*`;
+
+
+		const section = new SectionBuilder()
+			.addTextDisplayComponents(new TextDisplayBuilder().setContent(content))
+			.setThumbnailAccessory(new ThumbnailBuilder().setURL(config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork));
+
+		container.addSectionComponents(section);
+
+		container.addSeparatorComponents(
+			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
+		);
+
+		return container;
 	}
 
 	_createUsageContainer() {
-		const content = `\`\`\`\n` +
-			`Command   : /report <issue description>\n` +
-			`Examples  :\n` +
-			`├─ /report Music stops playing randomly\n` +
-			`└─ /report Commands not responding in voice\n\n` +
-			`Issues to report:\n` +
-			`├─ Audio stops playing or stutters\n` +
-			`├─ Bot leaves voice channels unexpectedly\n` +
-			`└─ Commands timing out or returning errors\n` +
-			`--------------------------------------------------\n` +
-			`\`\`\``;
+		const container = new ContainerBuilder();
 
-		return buildCard({
-			header: `[ℹ️] Bug Report Guide`,
-			body: content,
-			thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
-		});
+		container.addTextDisplayComponents(
+			new TextDisplayBuilder().setContent(`ℹ️ **Report Usage**`)
+		);
+
+		container.addSeparatorComponents(
+			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
+		);
+
+		const content = `**How to report bugs:**\n\n` +
+			`**✅ Usage:** \`report <issue description>\`\n` +
+			`**📁 Examples:**\n` +
+			`├─ \`report Music stops playing randomly\`\n` +
+			`├─ \`report Commands not responding in voice channel\`\n` +
+			`└─ \`report Bot disconnects from voice unexpectedly\`\n\n` +
+			`**➕ What to include:**\n` +
+			`├─ Clear description of the problem\n` +
+			`├─ Steps to reproduce the issue\n` +
+			`├─ When the problem occurs\n` +
+			`├─ Any error messages you see\n` +
+			`└─ Expected vs actual behavior\n\n` +
+			`**❌ Common Issues:**\n` +
+			`├─ Audio playback problems\n` +
+			`├─ Command response failures\n` +
+			`├─ Voice channel connectivity\n` +
+			`└─ Unexpected disconnections\n\n` +
+			`*Help us fix bugs faster with detailed reports!*`;
+
+		const section = new SectionBuilder()
+			.addTextDisplayComponents(new TextDisplayBuilder().setContent(content))
+			.setThumbnailAccessory(new ThumbnailBuilder().setURL(config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork));
+
+		container.addSectionComponents(section);
+
+		container.addSeparatorComponents(
+			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
+		);
+
+		return container;
 	}
 
 	_createErrorContainer(message) {
-		return buildErrorCard(message);
+		const container = new ContainerBuilder();
+
+		container.addTextDisplayComponents(
+			new TextDisplayBuilder().setContent(`❌ **Error**`)
+		);
+
+		container.addSeparatorComponents(
+			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
+		);
+
+		const section = new SectionBuilder()
+			.addTextDisplayComponents(new TextDisplayBuilder().setContent(message))
+			.setThumbnailAccessory(new ThumbnailBuilder().setURL(config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork));
+
+		container.addSectionComponents(section);
+
+		container.addSeparatorComponents(
+			new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
+		);
+
+		return container;
 	}
 }
 

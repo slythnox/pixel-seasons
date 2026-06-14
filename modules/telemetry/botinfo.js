@@ -56,18 +56,13 @@ class BotInfoCommand extends Command {
 		const uptime = this._formatUptime(client.uptime);
 		const mem    = (process.memoryUsage().heapUsed / 1024 / 1024).toFixed(1);
 
-		const body = `\`\`\`\n` +
-			`Bot Name : ${brand.name}\n` +
-			`Version  : ${brand.version}\n` +
-			`Uptime   : ${uptime}\n` +
-			`Servers  : ${client.guilds.cache.size}\n` +
-			`Users    : ${client.users.cache.size}\n` +
-			`Memory   : ${mem} MB\n` +
-			`--------------------------------------------------\n` +
-			`\`\`\``;
+		const body =
+			`**${brand.name}** · v${brand.version}\n` +
+			`-# Uptime: ${uptime} · Guilds: ${client.guilds.cache.size} · ` +
+			`Users: ${client.users.cache.size} · Memory: ${mem} MB`;
 
 		const container = buildCard({
-			header:    `[⭐] Bot Information`,
+			header:    `⭐ **Bot Info**`,
 			body,
 			thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
 			accent:    true,
@@ -78,17 +73,13 @@ class BotInfoCommand extends Command {
 	}
 
 	_buildTeamCard() {
-		const body = `\`\`\`\n` +
-			`Lead Dev : slythnox\n` +
-			`Role     : Creator & Lead Developer\n` +
-			`Status   : Active Development\n` +
-			`--------------------------------------------------\n` +
-			`Working on improvements and music features.\n` +
-			`--------------------------------------------------\n` +
-			`\`\`\``;
+		const body =
+			`**Lead Developer & Owner:** slythnox\n` +
+			`-# Specialization: Music Bot · Status: Active Development\n` +
+			`-# We're constantly working to improve your experience with ${brand.name}.`;
 
 		const container = buildCard({
-			header:    `[💎] Development Team`,
+			header:    `💎 **Development Team**`,
 			body,
 			thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
 		});
@@ -97,7 +88,7 @@ class BotInfoCommand extends Command {
 			new ActionRowBuilder().addComponents(
 				new ButtonBuilder()
 					.setCustomId('botinfo_back')
-					.setLabel('[ BACK ]')
+					.setLabel('Back')
 					.setStyle(ButtonStyle.Secondary),
 				new ButtonBuilder()
 					.setLabel('GitHub')
@@ -150,8 +141,8 @@ class BotInfoCommand extends Command {
 				if (!msg?.components?.length) return;
 				// Remove buttons on expiry
 				const withoutButtons = buildCard({
-					header:    `[✘] Interaction Expired`,
-					body:      `\`\`\`\nThis session has expired.\nRun /botinfo to open a new one.\n\`\`\``,
+					header:    `⭐ **Bot Info**`,
+					body:      '-# This interaction has expired. Run `/botinfo` again.',
 					thumbnail: config.assets?.defaultThumbnail || config.assets?.defaultTrackArtwork,
 				});
 				await msg.edit({ components: [withoutButtons], flags: MessageFlags.IsComponentsV2 }).catch(() => {});

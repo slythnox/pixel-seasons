@@ -15,7 +15,6 @@ import {
 import { config } from '#config/config';
 import { Command } from '#engine/BaseCommand';
 import { logger } from '#helpers/ConsoleLogger';
-import { formatTrackLink } from '#helpers/ConsoleUI';
 
 class BumpCommand extends Command {
   constructor() {
@@ -187,7 +186,7 @@ class BumpCommand extends Command {
       const track = result.trackInfo;
       content = `**Successfully moved track to top priority**\n\n` +
         `**🎵 Bumped Track**\n` +
-        `├─ **${formatTrackLink(track.info.title, track.info.uri)}**\n` +
+        `├─ **[${track.info.title}](${track.info.uri || '#'})**\n` +
         `├─ Artist: ${track.info.author || 'Unknown'}\n` +
         `├─ From position: ${result.startPos}\n` +
         `├─ New position: 1 (Top Priority)\n` +

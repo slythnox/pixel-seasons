@@ -1,14 +1,15 @@
-import { MessageFlags } from 'discord.js';
+import { AttachmentBuilder, MessageFlags } from 'discord.js';
 
 import { Command }   from '#engine/BaseCommand';
+import AudioVisualizer     from '#helpers/AudioVisualizer';
 import { logger }    from '#helpers/ConsoleLogger';
-import { buildErrorCard, buildNowPlayingCard } from '#helpers/ConsoleUI';
+import { buildErrorCard } from '#helpers/ConsoleUI';
 
 class NowPlayingCommand extends Command {
   constructor() {
     super({
       name: 'nowplaying',
-      description: 'Displays the currently playing song.',
+      description: 'Displays the currently playing song with a beautiful custom-designed visual card',
       usage: 'nowplaying',
       aliases: ['np'],
       category: 'music',
@@ -25,38 +26,43 @@ class NowPlayingCommand extends Command {
         description: 'Displays the currently playing song.',
       },
     });
+
+    this.musicCard   =new AudioVisualizer();
   }
+
+
 
   async execute({ client, interaction }) {
     return this._handleNowPlaying(client, interaction.guild.id, interaction);
   }
 
   async _handleNowPlaying(client, guildId, context) {
-    const player = client.music?.getPlayer(guildId);
+    const player   =client.music?.getPlayer(guildId);
 
     if (!player || !player.queue.current) {
       return this._replyError(context, 'There is nothing playing right now.');
     }
 
-    try {
-      const track = player.queue.current;
-      const container = buildNowPlayingCard(track, track.requester);
+    await this._sendTyping(context);
 
-      await this._reply(context, { components: [container], flags: MessageFlags.IsComponentsV2 });
+    try {
+      const track   =player.queue.current;
+
+      const buffer   =await this.musicCard.createMusicCard(track, player.position);
+      const attachment   =new AttachmentBuilder(buffer, { name: 'napster-nowplaying.png' });
+
+
+      await this._reply(context, { files: [attachment] });
     } catch (error) {
-      logger.error('NowPlayingCommand', `Failed to send now playing card: ${error.message}`, error);
-      return this._replyError(context, 'An error occurred while displaying the Now Playing card.');
+      client.logger?.error('NowPlayingCommand', `Failed to create or send canvas: ${error.message}`, error);
+      return this._replyError(context, 'An error occurred while creating the Now Playing card.');
     }
   }
 
   async _reply(context, payload) {
     try {
       if (context.interaction) {
-        if (context.interaction.deferred || context.interaction.replied) {
-          await context.interaction.editReply(payload);
-        } else {
-          await context.interaction.reply(payload);
-        }
+        await context.interaction.editReply(payload);
       } else if (context.message) {
         await context.message.channel.send(payload);
       } else if (context.deferred || context.replied) {
@@ -84,6 +90,17 @@ class NowPlayingCommand extends Command {
       return context.message.reply(payload);
     }
     return context.reply(payload);
+  }
+
+  async _sendTyping(context) {
+    try {
+      if (context.interaction) {
+        await context.interaction.deferReply();
+      } else if (context.message) {
+        await context.message.channel.sendTyping();
+      }
+    } catch {
+    }
   }
 }
 
