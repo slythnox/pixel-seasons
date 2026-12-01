@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Seasonal Pixel-Art Landscape — Procedural Generative Art</title>
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <main id="stage" class="stage" aria-label="Procedural seasonal pixel-art landscape">
+    <canvas id="display-canvas" class="display-canvas"></canvas>
+
+    <!-- Minimal floating HUD -->
+    <div id="hud" class="hud" role="region" aria-label="Scene Controls">
+      <div class="hud-bar">
+        <div class="season-group" role="group" aria-label="Season selector">
+          <button type="button" class="season-btn is-active" data-season="autumn" aria-pressed="true">
+            <span class="season-dot season-dot--autumn" aria-hidden="true"></span>
+            Autumn
+          </button>
+          <button type="button" class="season-btn" data-season="summer" aria-pressed="false">
+            <span class="season-dot season-dot--summer" aria-hidden="true"></span>
+            Summer
+          </button>
+          <button type="button" class="season-btn" data-season="winter" aria-pressed="false">
+            <span class="season-dot season-dot--winter" aria-hidden="true"></span>
+            Winter
+          </button>
+        </div>
+
+        <div class="hud-divider" aria-hidden="true"></div>
+
+        <div class="action-group">
+          <button type="button" id="btn-play-pause" class="icon-btn" title="Pause / Play (Space)" aria-label="Pause animation" aria-pressed="false">
+            <svg class="icon-pause" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+              <rect x="3" y="2.5" width="3.5" height="11" rx="0.75"></rect>
+              <rect x="9.5" y="2.5" width="3.5" height="11" rx="0.75"></rect>
+            </svg>
+            <svg class="icon-play" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+              <path d="M4 2.8v10.4a.5.5 0 0 0 .76.43l8.6-5.2a.5.5 0 0 0 0-.86l-8.6-5.2A.5.5 0 0 0 4 2.8z"></path>
+            </svg>
+          </button>
+
+          <button type="button" id="btn-settings" class="icon-btn" title="Display &amp; Animation Settings" aria-label="Toggle display settings" aria-expanded="false" aria-controls="settings-popover">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+              <line x1="2" y1="4.5" x2="14" y2="4.5"></line>
+              <circle cx="5.5" cy="4.5" r="1.5" fill="#0d1117"></circle>
+              <line x1="2" y1="8.5" x2="14" y2="8.5"></line>
+              <circle cx="10.5" cy="8.5" r="1.5" fill="#0d1117"></circle>
+              <line x1="2" y1="12.5" x2="14" y2="12.5"></line>
+              <circle cx="6.5" cy="12.5" r="1.5" fill="#0d1117"></circle>
+            </svg>
+          </button>
+
+          <button type="button" id="btn-fullscreen" class="icon-btn" title="Fullscreen (F)" aria-label="Toggle fullscreen">
+            <svg class="icon-enter-fs" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="2.5 5.5 2.5 2.5 5.5 2.5"></polyline>
+              <polyline points="10.5 2.5 13.5 2.5 13.5 5.5"></polyline>
+              <polyline points="13.5 10.5 13.5 13.5 10.5 13.5"></polyline>
+              <polyline points="5.5 13.5 2.5 13.5 2.5 10.5"></polyline>
+            </svg>
+            <svg class="icon-exit-fs" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="5.5 2.5 5.5 5.5 2.5 5.5"></polyline>
+              <polyline points="10.5 2.5 10.5 5.5 13.5 5.5"></polyline>
+              <polyline points="13.5 10.5 10.5 10.5 10.5 13.5"></polyline>
+              <polyline points="2.5 10.5 5.5 10.5 5.5 13.5"></polyline>
+            </svg>
+          </button>
+
+          <button type="button" id="btn-hide-hud" class="icon-btn" title="Hide controls (H)" aria-label="Hide controls">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M2 8s2.4-4 6-4 6 4 6 4-2.4 4-6 4-6-4-6-4z"></path>
+              <circle cx="8" cy="8" r="1.6"></circle>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact collapsible settings drawer -->
+      <div id="settings-popover" class="settings-popover" hidden>
+        <div class="control-row">
+          <label for="ctrl-speed">Speed</label>
+          <input id="ctrl-speed" type="range" min="0.2" max="2.5" step="0.05" value="1" />
+          <output id="out-speed" for="ctrl-speed">1.0x</output>
+        </div>
+        <div class="control-row">
+          <label for="ctrl-pixel">Pixel Size</label>
+          <input id="ctrl-pixel" type="range" min="2" max="10" step="1" value="4" />
+          <output id="out-pixel" for="ctrl-pixel">4px</output>
+        </div>
+        <div class="control-row">
+          <label for="ctrl-halftone">Halftone</label>
+          <input id="ctrl-halftone" type="range" min="0" max="1" step="0.02" value="0.58" />
+          <output id="out-halftone" for="ctrl-halftone">58%</output>
+        </div>
+        <div class="control-row">
+          <label for="ctrl-dot-radius">Dot Radius</label>
+          <input id="ctrl-dot-radius" type="range" min="0.35" max="1.05" step="0.05" value="0.82" />
+          <output id="out-dot-radius" for="ctrl-dot-radius">0.82</output>
+        </div>
+        <div class="control-row">
+          <label for="ctrl-quality">Quality</label>
+          <select id="ctrl-quality" aria-label="Performance preset">
+            <option value="high" selected>High</option>
+            <option value="balanced">Balanced</option>
+            <option value="eco">Eco / Mobile</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" id="btn-show-hud" class="show-hud-pill" hidden aria-label="Show controls">
+      Controls
+    </button>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
