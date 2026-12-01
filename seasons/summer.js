@@ -1,0 +1,110 @@
+import { hexToRgb } from '../core/colour.js';
+
+/**
+ * Summer seasonal configuration.
+ */
+export function createSummerSeason() {
+  return {
+    id: 'summer',
+    sky: {
+      stops: [
+        hexToRgb('#134157'),
+        hexToRgb('#24758a'),
+        hexToRgb('#71c2b2'),
+        hexToRgb('#f2e6a7'),
+      ],
+      sunPos: [0.56, 0.31],
+      sunCore: hexToRgb('#fff7c2'),
+      sunGlow: hexToRgb('#f7de79'),
+      sunRadius: 12,
+      rayStrength: 0.42,
+      mistColor: hexToRgb('#b6e6cb'),
+      mistAlpha: 0.20,
+      cloudColor: hexToRgb('#e8f5e6'),
+      cloudAlpha: 0.36,
+    },
+    lighting: {
+      ambientTint: hexToRgb('#f6ffe6'),
+      gradeWarmth: 0.55,
+      contrast: 1.04,
+      vignetteStrength: 0.28,
+    },
+    forest: {
+      farRidge: hexToRgb('#1b4b4c'),
+      midFarTrees: [
+        hexToRgb('#16453f'),
+        hexToRgb('#1f5d4b'),
+        hexToRgb('#2e7652'),
+      ],
+      midShoreTrees: [
+        hexToRgb('#0b2920'),
+        hexToRgb('#144732'),
+        hexToRgb('#236b3c'),
+        hexToRgb('#4f993e'),
+        hexToRgb('#96c949'),
+      ],
+      nearFoliage: [
+        hexToRgb('#0c291f'),
+        hexToRgb('#144a31'),
+        hexToRgb('#28743c'),
+        hexToRgb('#5aa33d'),
+        hexToRgb('#a6d654'),
+      ],
+      trunkDark: hexToRgb('#1f1813'),
+      trunkMid: hexToRgb('#36291e'),
+      trunkLight: hexToRgb('#54412e'),
+      foliageDensity: 1.0,
+      pineRatio: 0.25,
+      swayAmp: 0.9,
+      windSpeed: 0.85,
+    },
+    ground: {
+      baseDark: hexToRgb('#0e291b'),
+      baseMid: hexToRgb('#245429'),
+      baseLight: hexToRgb('#4f9136'),
+      shoreWet: hexToRgb('#1f4540'),
+      grassTips: [
+        hexToRgb('#2f6d31'),
+        hexToRgb('#5ca33b'),
+        hexToRgb('#9ad44c'),
+      ],
+      rockDark: hexToRgb('#243838'),
+      rockLight: hexToRgb('#4d6b62'),
+      snowAmount: 0.0,
+      snowColor: hexToRgb('#e6eff7'),
+      snowShadow: hexToRgb('#9db4cb'),
+      fallenLeafCarpet: 0.0,
+    },
+    lake: {
+      topRatio: 0.62,
+      bottomRatio: 1.0,
+      deepWater: hexToRgb('#0c3440'),
+      midWater: hexToRgb('#16686e'),
+      shallowWater: hexToRgb('#3aa397'),
+      reflectionStrength: 0.78,
+      rippleAmp: 1.25,
+      rippleSpeed: 1.2,
+      glintColor: hexToRgb('#fff4ab'),
+      glintIntensity: 1.0,
+      iceAmount: 0.0,
+      iceColor: hexToRgb('#8aa7c2'),
+      iceHighlight: hexToRgb('#dceaf6'),
+    },
+    particles: {
+      density: 0.82,
+      windInfluence: 0.55,
+      leafWeight: 0.02,
+      sparkleWeight: 0.86,
+      snowWeight: 0.0,
+      moteWeight: 0.12,
+      leafColors: [
+        hexToRgb('#4f993e'),
+        hexToRgb('#8cc248'),
+        hexToRgb('#28743c'),
+        hexToRgb('#a6d654'),
+      ],
+      sparkleColor: hexToRgb('#ffef8f'),
+      snowColor: hexToRgb('#eff6ff'),
+    },
+  };
+}
